@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import type { JSX } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, radius, sizes, spacing } from '@/shared/theme';
 import { AppText, Banner, Card, Icon, SectionHeader, StatTile } from '@/shared/ui';
@@ -16,6 +16,9 @@ export interface TaskFact {
   value: string;
   /** Red value, e.g. an overdue due date. */
   isAlert?: boolean;
+  /** Optional tap handler (e.g., open Daily expenses payment details). */
+  onPress?: () => void;
+  testID?: string;
 }
 
 export interface TaskFactsCardProps {
@@ -32,22 +35,46 @@ export function TaskFactsCard({ title, facts, testID }: TaskFactsCardProps): JSX
       <AppText variant="heading" style={styles.factsTitle}>
         {title}
       </AppText>
-      {facts.map((fact) => (
-        <View key={fact.id ?? fact.label} style={styles.factRow}>
-          <AppText variant="body" color="textSecondary">
-            {fact.label}
-          </AppText>
-          <AppText
-            variant="bodyStrong"
-            color={fact.isAlert ? 'danger' : 'textPrimary'}
-            align="right"
-            numberOfLines={2}
-            style={styles.factValue}
-          >
-            {fact.value}
-          </AppText>
-        </View>
-      ))}
+      {facts.map((fact) => {
+        const content = (
+          <>
+            <AppText variant="body" color="textSecondary">
+              {fact.label}
+            </AppText>
+            <View style={styles.factValueWrap}>
+              <AppText
+                variant="bodyStrong"
+                color={fact.isAlert ? 'danger' : fact.onPress ? 'primaryStrong' : 'textPrimary'}
+                align="right"
+                numberOfLines={2}
+                style={styles.factValue}
+              >
+                {fact.value}
+              </AppText>
+              {fact.onPress ? <Icon name="chevron-right" size="sm" color="primaryStrong" /> : null}
+            </View>
+          </>
+        );
+        if (fact.onPress) {
+          return (
+            <Pressable
+              key={fact.id ?? fact.label}
+              onPress={fact.onPress}
+              accessibilityRole="button"
+              accessibilityLabel={`${fact.label}: ${fact.value}. View payment details.`}
+              testID={fact.testID}
+              style={styles.factRow}
+            >
+              {content}
+            </Pressable>
+          );
+        }
+        return (
+          <View key={fact.id ?? fact.label} style={styles.factRow} testID={fact.testID}>
+            {content}
+          </View>
+        );
+      })}
     </Card>
   );
 }
@@ -137,7 +164,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: spacing.xs + spacing.xxs,
   },
-  factValue: { flex: 1, marginLeft: spacing.lg },
+  factValueWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    marginLeft: spacing.lg,
+    gap: spacing.xxs,
+  },
+  factValue: { flexShrink: 1 },
   photoRow: { flexDirection: 'row', gap: spacing.md - spacing.xxs },
   photoTile: {
     width: sizes.photoTile,

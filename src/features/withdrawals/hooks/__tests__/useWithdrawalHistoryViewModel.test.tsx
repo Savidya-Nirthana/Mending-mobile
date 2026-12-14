@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type { JSX, ReactNode } from 'react';
 
-import type { Salary } from '@/features/earnings';
+import type { Allowance, Salary } from '@/features/earnings';
 
 import { makeSalary, makeWithdrawal } from '../../__fixtures__/withdrawalFixtures';
 import { withdrawalsRepository } from '../../data/withdrawalsRepository';
@@ -11,6 +11,7 @@ import { useWithdrawalHistoryViewModel } from '../useWithdrawalHistoryViewModel'
 
 const mockFeatures = { passwordReset: false, withdrawalRequests: true, payoutAccount: true };
 const mockFetchSalary = jest.fn<Promise<Salary>, []>();
+const mockFetchAllowances = jest.fn<Promise<Allowance[]>, []>();
 
 jest.mock('@/shared/config/features', () => ({
   get features() {
@@ -20,8 +21,14 @@ jest.mock('@/shared/config/features', () => ({
 jest.mock('@/features/earnings', () => {
   const { useQuery } =
     jest.requireActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
+  const actual = jest.requireActual<typeof import('@/features/earnings/domain/allowanceRules')>(
+    '@/features/earnings/domain/allowanceRules',
+  );
   return {
+    ...actual,
     useSalaryQuery: () => useQuery({ queryKey: ['earnings', 'salary'], queryFn: mockFetchSalary }),
+    useAllowancesQuery: () =>
+      useQuery({ queryKey: ['earnings', 'allowances'], queryFn: mockFetchAllowances }),
     invalidateEarnings: () => Promise.resolve(),
   };
 });
@@ -75,6 +82,20 @@ describe('useWithdrawalHistoryViewModel', () => {
   beforeEach(() => {
     mockFeatures.withdrawalRequests = true;
     mockFetchSalary.mockResolvedValue(makeSalary());
+    mockFetchAllowances.mockResolvedValue([
+      {
+        id: 'exp-1',
+        number: 'EXP-20261214-001',
+        date: '2026-12-14',
+        amount: 1000,
+        currency: 'LKR',
+        status: 'GIVEN',
+        method: 'CASH',
+        givenAt: '2026-12-14T08:00:00.000Z',
+        referenceNumber: 'CASH-01',
+        notes: 'Sample daily expense',
+      },
+    ]);
     // Out of order on purpose: the screen lists newest first.
     fetchWithdrawals.mockResolvedValue([
       makeWithdrawal({
@@ -195,6 +216,27 @@ describe('useWithdrawalHistoryViewModel', () => {
     });
     expect(result.current.rows).toEqual([]);
     expect(result.current.emptyMessage).toBe('No pending withdrawals.');
+  });
+
+  it('shows daily expenses and their payment details when switched to the expenses category', async () => {
+    const result = await renderReady(true);
+
+    expect(result.current.categoryOptions).toEqual([
+      { value: 'salary', label: 'Salary payouts' },
+      { value: 'expenses', label: 'Daily expenses (LKR 1,000)' },
+    ]);
+
+    await act(async () => {
+      result.current.selectPayoutCategory('expenses');
+    });
+
+    expect(result.current.payoutCategory).toBe('expenses');
+    expect(result.current.expensesReceivedLabel).toBe('LKR 1,000');
+    expect(result.current.expensesPendingLabel).toBe('LKR 0');
+    expect(result.current.expenseItems).toHaveLength(1);
+    expect(result.current.expenseItems[0]?.expenseNumber).toBe('EXP-20261214-001');
+    expect(result.current.expenseItems[0]?.paymentMethod).toBe('Cash');
+    expect(result.current.expenseItems[0]?.referenceNumber).toBe('CASH-01');
   });
 
   it('has a back button only when it was opened from another screen', async () => {

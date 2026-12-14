@@ -41,6 +41,8 @@ export interface TaskDetailFact {
   label: string;
   value: string;
   isAlert?: boolean;
+  onPress?: () => void;
+  testID?: string;
 }
 
 /** The pieces recorded per service, under its own title. */
@@ -141,7 +143,11 @@ function workSectionFor(task: Task): TaskWorkSection | null {
   };
 }
 
-function factsFor(task: Task, today: CalendarDate): TaskDetailFact[] {
+function factsFor(
+  task: Task,
+  today: CalendarDate,
+  openDailyExpenses: () => void,
+): TaskDetailFact[] {
   const facts: TaskDetailFact[] = [];
   if (task.location) facts.push({ label: 'Location', value: task.location });
   const due = getDueLabel(task, today);
@@ -160,8 +166,10 @@ function factsFor(task: Task, today: CalendarDate): TaskDetailFact[] {
   if (task.productionNumber) facts.push({ label: 'Production no.', value: task.productionNumber });
   if (task.allowance) {
     facts.push({
-      label: task.type === 'SAMPLE' ? 'Daily expense' : 'Allowance',
+      label: 'Daily expense',
       value: allowanceLabel(task.allowance),
+      onPress: openDailyExpenses,
+      testID: 'task-daily-expense',
     });
   }
   return facts;
@@ -237,6 +245,10 @@ export function useTaskDetailViewModel(taskId: string): TaskDetailViewModel {
   const canAccept = task !== null && pending === undefined && canAcceptTask(task);
   const isSubmittable = task !== null && canSubmitTask(task) && !isBeforeTaskDay(task, today);
 
+  const openDailyExpenses = (): void => {
+    router.push('/earnings/allowances');
+  };
+
   return {
     state,
     task,
@@ -245,7 +257,7 @@ export function useTaskDetailViewModel(taskId: string): TaskDetailViewModel {
     heading: task?.orderNumber ?? 'Task details',
     customerName: task?.customerName ?? null,
     badge: task ? getTaskBadge(task, today) : null,
-    facts: task ? factsFor(task, today) : [],
+    facts: task ? factsFor(task, today, openDailyExpenses) : [],
     workSection: task ? workSectionFor(task) : null,
     photos: task?.latestSubmission?.photoUrl ? [task.latestSubmission.photoUrl] : [],
     progress: task ? getProgressCounts(task) : null,

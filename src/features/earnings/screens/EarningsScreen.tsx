@@ -104,7 +104,6 @@ export default function EarningsScreen(): JSX.Element {
             testID="earnings-hidden-rates"
           />
         ) : null}
-        <ApprovedEarningsChart bars={viewModel.bars} />
         {viewModel.allowances ? (
           <AllowanceSummaryCard
             received={viewModel.allowances.received}
@@ -112,6 +111,7 @@ export default function EarningsScreen(): JSX.Element {
             onPress={viewModel.openAllowances}
           />
         ) : null}
+        <ApprovedEarningsChart bars={viewModel.bars} />
         <Banner variant="alert" tone="info" icon="lock" message="Only you can see your earnings." />
       </View>
       <OptionSheet

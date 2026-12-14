@@ -8,18 +8,21 @@ export interface WithdrawalSummaryCardsProps {
   /** "LKR 10,000". */
   withdrawn: string;
   pending: string;
+  /** Defaults to "Withdrawn"; daily expenses pass "Received". */
+  withdrawnTitle?: string;
 }
 
-/** The "Withdrawn" and amber "Pending" totals, side by side (E 5.5). */
+/** The "Withdrawn" (or "Received") and amber "Pending" totals, side by side (E 5.5). */
 export function WithdrawalSummaryCards({
   withdrawn,
   pending,
+  withdrawnTitle = 'Withdrawn',
 }: WithdrawalSummaryCardsProps): JSX.Element {
   return (
     <View style={styles.row}>
       <Card style={styles.card} testID="withdrawn-total">
         <AppText variant="caption" color="textSecondary">
-          Withdrawn
+          {withdrawnTitle}
         </AppText>
         <AppText variant="cardTitle" numberOfLines={1} adjustsFontSizeToFit>
           {withdrawn}

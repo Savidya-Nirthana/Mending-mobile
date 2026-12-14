@@ -71,12 +71,27 @@ function makeAllowances(overrides: Partial<AllowancesViewModel> = {}): Allowance
     items: [
       {
         id: 'exp-1',
+        expenseNumber: 'EXP-20261207-001',
         date: 'Today, 7 Dec',
         amount: 'LKR 1,500',
         status: { label: 'Given', tone: 'success' },
-        detail: 'Cash · REF-123',
+        paymentMethod: 'Cash',
+        givenAtLabel: 'Today, 14:00',
+        referenceNumber: 'REF-123',
+        notes: 'Travel + lunch',
       },
     ],
+    receivedTotalLabel: 'LKR 1,500',
+    pendingTotalLabel: 'LKR 0',
+    filterOptions: [
+      { value: 'all', label: 'All' },
+      { value: 'GIVEN', label: 'Given' },
+      { value: 'PENDING', label: 'Pending' },
+    ],
+    selectedFilter: 'all',
+    selectFilter: jest.fn(),
+    emptyTitle: 'No daily expenses yet',
+    emptyBody: 'Daily expenses your admin sets for your working days will appear here.',
     syncPill,
     isRefreshing: false,
     loadError: null,
@@ -149,8 +164,9 @@ describe('EarningsScreen', () => {
     await render(<EarningsScreen />);
 
     expect(screen.getByTestId('earnings-hidden-rates')).toBeTruthy();
+    expect(screen.getByText('Daily expenses')).toBeTruthy();
     expect(screen.getByText('LKR 3,000')).toBeTruthy();
-    expect(screen.getByText('1 pending')).toBeTruthy();
+    expect(screen.getByText('1 pending · Tap to view payment details')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('earnings-allowances'));
     expect(viewModel.openAllowances).toHaveBeenCalled();
   });
@@ -191,19 +207,26 @@ describe('EarningsHistoryScreen', () => {
 });
 
 describe('AllowancesScreen', () => {
-  it('lists each day’s allowance with its status', async () => {
-    useAllowancesViewModel.mockReturnValue(makeAllowances());
+  it('lists each day’s daily expense with totals, filters, and payment details', async () => {
+    const viewModel = makeAllowances();
+    useAllowancesViewModel.mockReturnValue(viewModel);
     await render(<AllowancesScreen />);
 
-    expect(screen.getByText('Daily allowances')).toBeTruthy();
-    expect(screen.getByText('LKR 1,500')).toBeTruthy();
-    expect(screen.getByText('Given')).toBeTruthy();
-    expect(screen.getByText('Cash · REF-123')).toBeTruthy();
+    expect(screen.getByText('Daily expenses')).toBeTruthy();
+    expect(screen.getByTestId('allowances-received-total')).toBeTruthy();
+    expect(screen.getByText('Today, 7 Dec · EXP-20261207-001')).toBeTruthy();
+    expect(screen.getByText('Cash')).toBeTruthy();
+    expect(screen.getByText('Today, 14:00')).toBeTruthy();
+    expect(screen.getByText('REF-123')).toBeTruthy();
+    expect(screen.getByText('Travel + lunch')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('allowances-filter-GIVEN'));
+    expect(viewModel.selectFilter).toHaveBeenCalledWith('GIVEN');
   });
 
   it('explains an empty list', async () => {
     useAllowancesViewModel.mockReturnValue(makeAllowances({ items: [] }));
     await render(<AllowancesScreen />);
-    expect(screen.getByText('No allowances yet')).toBeTruthy();
+    expect(screen.getByText('No daily expenses yet')).toBeTruthy();
   });
 });

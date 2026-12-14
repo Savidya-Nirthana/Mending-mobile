@@ -12,7 +12,7 @@ export interface AllowanceSummaryCardProps {
   onPress: () => void;
 }
 
-/** Daily allowances on the Earnings overview: what was handed over, what is to come. Opens the list. */
+/** Daily expenses on the Earnings overview: what was handed over, what is to come. Opens the list. */
 export function AllowanceSummaryCard({
   received,
   pending,
@@ -22,20 +22,22 @@ export function AllowanceSummaryCard({
     <Card
       onPress={onPress}
       chevron
-      accessibilityLabel={`Daily allowances. ${received} received. ${pending}.`}
+      accessibilityLabel={`Daily expenses. ${received} received. ${pending}.`}
       testID="earnings-allowances"
     >
       <AppText variant="listTitle" weight="bold">
-        Daily allowances
+        Daily expenses
       </AppText>
       <View style={styles.row}>
         <AppText variant="body" color="textSecondary" style={styles.label}>
           Received
         </AppText>
-        <AppText variant="bodyStrong">{received}</AppText>
+        <AppText variant="bodyStrong" color="success">
+          {received}
+        </AppText>
       </View>
       <AppText variant="caption" color="textSecondary" style={styles.pending}>
-        {pending}
+        {`${pending} · Tap to view payment details`}
       </AppText>
     </Card>
   );

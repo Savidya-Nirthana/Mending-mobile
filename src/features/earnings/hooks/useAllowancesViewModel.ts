@@ -4,31 +4,38 @@ import { useState } from 'react';
 import { useSyncPill, type SyncPillState } from '@/features/submission';
 import { toApiError, type ApiError } from '@/shared/api/apiError';
 import { useToday } from '@/shared/hooks/useToday';
-import type { StatusTone } from '@/shared/theme';
-import { formatRelativeDayMonth } from '@/shared/utils/date';
+import { formatMoney } from '@/shared/utils/number';
 
 import {
-  ALLOWANCE_STATUS_LABELS,
-  ALLOWANCE_STATUS_TONES,
-  allowanceDetail,
-  formatAllowanceAmount,
+  ALLOWANCE_FILTER_LABELS,
+  ALLOWANCE_FILTERS,
+  allowanceTotals,
+  matchesAllowanceFilter,
+  toAllowanceListItem,
+  type AllowanceFilter,
+  type AllowanceListItem,
 } from '../domain/allowanceRules';
 
 import { useAllowancesQuery } from './useAllowancesQuery';
 import type { EarningsState } from './useEarningsViewModel';
 
-export interface AllowanceListItem {
-  id: string;
-  date: string;
-  amount: string;
-  status: { label: string; tone: StatusTone };
-  /** Method, reference and note, when known. */
-  detail: string | null;
+export type { AllowanceListItem };
+
+export interface AllowanceFilterOption {
+  value: AllowanceFilter;
+  label: string;
 }
 
 export interface AllowancesViewModel {
   state: EarningsState;
   items: AllowanceListItem[];
+  receivedTotalLabel: string;
+  pendingTotalLabel: string;
+  filterOptions: readonly AllowanceFilterOption[];
+  selectedFilter: AllowanceFilter;
+  selectFilter: (filter: AllowanceFilter) => void;
+  emptyTitle: string;
+  emptyBody: string;
   syncPill: SyncPillState;
   isRefreshing: boolean;
   loadError: ApiError | null;
@@ -38,15 +45,45 @@ export interface AllowancesViewModel {
   openSyncCenter: () => void;
 }
 
+const FILTER_OPTIONS: readonly AllowanceFilterOption[] = ALLOWANCE_FILTERS.map((value) => ({
+  value,
+  label: ALLOWANCE_FILTER_LABELS[value],
+}));
+
+function emptyCopyFor(filter: AllowanceFilter): { title: string; body: string } {
+  if (filter === 'GIVEN') {
+    return {
+      title: 'No daily expenses received yet',
+      body: 'Daily expenses your admin has paid out will appear here.',
+    };
+  }
+  if (filter === 'PENDING') {
+    return {
+      title: 'No pending daily expenses',
+      body: 'Upcoming or unpaid daily expenses will appear here.',
+    };
+  }
+  return {
+    title: 'No daily expenses yet',
+    body: 'Daily expenses your admin sets for your working days will appear here.',
+  };
+}
+
 /**
- * Daily allowances (GET /employee/expenses): what an admin handed over for each working day, and
- * what is still to come. Not in the designs; composed from the shared list components.
+ * Daily expenses (GET /employee/expenses): what an admin handed over for each working day, with
+ * full payment details (method, paid time, reference and notes).
  */
 export function useAllowancesViewModel(): AllowancesViewModel {
   const query = useAllowancesQuery();
   const syncPill = useSyncPill();
   const today = useToday();
+  const [selectedFilter, setSelectedFilter] = useState<AllowanceFilter>('all');
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
+
+  const all = query.data ?? [];
+  const totals = allowanceTotals(all);
+  const visible = all.filter((item) => matchesAllowanceFilter(item, selectedFilter));
+  const empty = emptyCopyFor(selectedFilter);
 
   let state: EarningsState = 'ready';
   if (!query.data) {
@@ -57,16 +94,14 @@ export function useAllowancesViewModel(): AllowancesViewModel {
 
   return {
     state,
-    items: (query.data ?? []).map((allowance) => ({
-      id: allowance.id,
-      date: formatRelativeDayMonth(allowance.date, today),
-      amount: formatAllowanceAmount(allowance),
-      status: {
-        label: ALLOWANCE_STATUS_LABELS[allowance.status],
-        tone: ALLOWANCE_STATUS_TONES[allowance.status],
-      },
-      detail: allowanceDetail(allowance),
-    })),
+    items: visible.map((allowance) => toAllowanceListItem(allowance, today)),
+    receivedTotalLabel: formatMoney(totals.received),
+    pendingTotalLabel: formatMoney(totals.pending),
+    filterOptions: FILTER_OPTIONS,
+    selectedFilter,
+    selectFilter: setSelectedFilter,
+    emptyTitle: empty.title,
+    emptyBody: empty.body,
     syncPill,
     isRefreshing: isPullRefreshing,
     loadError: state === 'error' ? toApiError(query.error) : null,

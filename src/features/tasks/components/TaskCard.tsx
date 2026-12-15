@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { spacing, type StatusTone } from '@/shared/theme';
 import { AppText, Badge, Card, Icon } from '@/shared/ui';
+import { displayCurrency, formatAmount } from '@/shared/utils/number';
 
 import type { DueLabel, TaskBadge } from '../domain/taskStatus';
 import type { Task } from '../types';
@@ -46,6 +47,23 @@ function TaskCardView({
       <AppText variant="subtitle" color="textBody" numberOfLines={1} style={styles.title}>
         {task.title}
       </AppText>
+      {task.allowance ? (
+        <View style={styles.allowanceRow}>
+          <Icon
+            name="credit-card"
+            size="xs"
+            color={task.allowance.status === 'GIVEN' ? 'success' : 'warningText'}
+          />
+          <AppText
+            variant="caption"
+            weight="semibold"
+            color={task.allowance.status === 'GIVEN' ? 'success' : 'warningText'}
+            numberOfLines={1}
+          >
+            {`${task.type === 'SAMPLE' ? 'Sample · ' : ''}Allowance ${displayCurrency(task.allowance.currency)} ${formatAmount(task.allowance.amount)} · ${task.allowance.status === 'GIVEN' ? 'Paid' : task.allowance.status === 'PENDING' ? 'Pending' : 'Cancelled'}`}
+          </AppText>
+        </View>
+      ) : null}
       <View style={styles.metaRow}>
         {task.location ? (
           <View style={styles.meta}>
@@ -85,6 +103,12 @@ const styles = StyleSheet.create({
   headingRow: { flexDirection: 'row', alignItems: 'center' },
   heading: { flex: 1, marginRight: spacing.md },
   title: { marginTop: spacing.sm },
+  allowanceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + spacing.xxs,
+    marginTop: spacing.xs + spacing.xxs,
+  },
   metaRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm, gap: spacing.lg },
   meta: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
   metaText: { marginLeft: spacing.xs + spacing.xxs, flexShrink: 1 },

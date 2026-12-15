@@ -22,8 +22,10 @@ function makeViewModel(overrides: Partial<HomeViewModel> = {}): HomeViewModel {
     imageUrl: null,
     syncPill: { status: 'synced', pendingCount: 0, failedCount: 0 },
     isOnline: true,
-    balance: 'LKR 15,560',
-    breakdown: 'Approved 25,560 – withdrawn 10,000',
+    balance: 'Rs. 15,560',
+    breakdown: 'Total Paid: Rs. 10,000',
+    salaryStream: { pending: 'Rs. 13,560', paid: 'Rs. 10,000' },
+    allowanceStream: { pending: 'Rs. 2,000', paid: 'Rs. 0' },
     withdrawLabel: 'Request withdrawal',
     withdrawIcon: 'arrow-up-right',
     stats: { items: '1,420', accepted: '1,296', estimatedEarnings: '29,880' },
@@ -50,6 +52,8 @@ function makeViewModel(overrides: Partial<HomeViewModel> = {}): HomeViewModel {
     openTask: jest.fn(),
     seeAllTasks: jest.fn(),
     openWithdraw: jest.fn(),
+    openSalary: jest.fn(),
+    openAllowances: jest.fn(),
     openSyncCenter: jest.fn(),
     ...overrides,
   };
@@ -62,8 +66,10 @@ describe('HomeScreen', () => {
     await render(<HomeScreen />);
 
     expect(screen.getByText('Kasun Fernando')).toBeTruthy();
-    expect(screen.getByText('LKR 15,560')).toBeTruthy();
-    expect(screen.getByText('Approved 25,560 – withdrawn 10,000')).toBeTruthy();
+    expect(screen.getByText('Rs. 15,560')).toBeTruthy();
+    expect(screen.getByTestId('home-salary-card')).toBeTruthy();
+    expect(screen.getByTestId('home-allowance-card')).toBeTruthy();
+    expect(screen.getByText('Total Paid: Rs. 10,000')).toBeTruthy();
     expect(screen.getByText('1,296')).toBeTruthy();
     expect(screen.getByText('Overdue 6 days')).toBeTruthy();
     expect(screen.getByText('All synced')).toBeTruthy();

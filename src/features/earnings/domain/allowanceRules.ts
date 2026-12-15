@@ -6,7 +6,7 @@ import type { Allowance, AllowanceStatus, AllowanceSummary, PaymentMethod } from
 
 export const ALLOWANCE_STATUS_LABELS: Record<AllowanceStatus, string> = {
   PENDING: 'Pending',
-  GIVEN: 'Given',
+  GIVEN: 'Paid',
   CANCELLED: 'Cancelled',
 };
 
@@ -22,7 +22,7 @@ export const ALLOWANCE_FILTERS: readonly AllowanceFilter[] = ['all', 'GIVEN', 'P
 
 export const ALLOWANCE_FILTER_LABELS: Record<AllowanceFilter, string> = {
   all: 'All',
-  GIVEN: 'Given',
+  GIVEN: 'Paid',
   PENDING: 'Pending',
 };
 

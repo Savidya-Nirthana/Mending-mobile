@@ -34,7 +34,7 @@ export function BalanceCard({
       style={styles.card}
     >
       <AppText variant="label" weight="regular" color="onPrimaryMuted">
-        Available
+        Total Pending
       </AppText>
       <AppText variant="amount" color="primaryText" style={styles.balance} testID="home-balance">
         {balance}

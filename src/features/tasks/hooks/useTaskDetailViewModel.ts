@@ -119,7 +119,7 @@ function statusNoteFor(task: Task, today: CalendarDate): TaskStatusNote | null {
 
 const ALLOWANCE_STATUS_LABELS: Record<AllowanceStatus, string> = {
   PENDING: 'Pending',
-  GIVEN: 'Given',
+  GIVEN: 'Paid',
   CANCELLED: 'Cancelled',
 };
 
@@ -212,7 +212,7 @@ function factsFor(
   if (task.productionNumber) facts.push({ label: 'Production no.', value: task.productionNumber });
   if (task.allowance) {
     facts.push({
-      label: 'Daily expense',
+      label: 'Allowance',
       value: allowanceLabel(task.allowance),
       onPress: openDailyExpenses,
       testID: 'task-daily-expense',

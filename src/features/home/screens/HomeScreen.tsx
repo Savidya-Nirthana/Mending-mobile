@@ -17,6 +17,7 @@ import {
 import { BalanceCard } from '../components/BalanceCard';
 import { HomeGreeting } from '../components/HomeGreeting';
 import { HomeStats } from '../components/HomeStats';
+import { PaymentStreamCards } from '../components/PaymentStreamCards';
 import { useHomeViewModel } from '../hooks/useHomeViewModel';
 
 /** Home (E 2.1). */
@@ -61,6 +62,12 @@ export default function HomeScreen(): JSX.Element {
           actionLabel={viewModel.withdrawLabel}
           actionIcon={viewModel.withdrawIcon}
           onAction={viewModel.openWithdraw}
+        />
+        <PaymentStreamCards
+          salary={viewModel.salaryStream}
+          allowance={viewModel.allowanceStream}
+          onPressSalary={viewModel.openSalary}
+          onPressAllowance={viewModel.openAllowances}
         />
         {viewModel.earningsUnavailable ? (
           <Banner

@@ -20,22 +20,9 @@ export interface BalanceParts {
  * The line under the Available balance: shows pending allowances separately from approved
  * piece-rate earnings so workers always see where every rupee comes from.
  */
-export function balanceBreakdown({
-  approved,
-  withdrawn,
-  allowancePending = 0,
-  pending,
-}: BalanceParts): string {
-  const parts: string[] = [];
-  if (allowancePending > 0) {
-    if (approved > 0) parts.push(`Approved ${formatMoney(approved)}`);
-    parts.push(`Pending allowance ${formatMoney(allowancePending)}`);
-    parts.push(`Withdrawn ${formatMoney(withdrawn)}`);
-  } else {
-    parts.push(`Approved ${formatMoney(approved)}`);
-    parts.push(`Withdrawn ${formatMoney(withdrawn)}`);
-  }
-  if (pending > 0) parts.push(`Held ${formatMoney(pending)}`);
+export function balanceBreakdown({ withdrawn, pending }: BalanceParts): string {
+  const parts = [`Total Paid: ${formatMoney(withdrawn)}`];
+  if (pending > 0) parts.push(`Held: ${formatMoney(pending)}`);
   return parts.join(' · ');
 }
 

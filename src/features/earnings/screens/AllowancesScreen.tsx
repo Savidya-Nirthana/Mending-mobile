@@ -45,8 +45,8 @@ export default function AllowancesScreen(): JSX.Element {
 
   const header = (
     <Header
-      title="Daily expenses"
-      subtitle="Daily expense payouts from your admin"
+      title="Allowances"
+      subtitle="Sample & daily allowance payouts"
       onBack={viewModel.goBack}
       right={
         <SyncStatusPill
@@ -89,7 +89,7 @@ export default function AllowancesScreen(): JSX.Element {
             <View style={styles.summaryRow}>
               <Card style={styles.summaryCard} testID="allowances-received-total">
                 <AppText variant="caption" color="textSecondary">
-                  Received
+                  Paid
                 </AppText>
                 <AppText variant="cardTitle" color="success" numberOfLines={1} adjustsFontSizeToFit>
                   {viewModel.receivedTotalLabel}

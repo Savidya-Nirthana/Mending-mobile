@@ -45,9 +45,11 @@ export interface HomeViewModel {
   imageUrl: string | null;
   syncPill: SyncPillState;
   isOnline: boolean;
-  /** "LKR 15,560", or a dash until the salary has loaded. */
+  /** "Rs. 15,560", or a dash until the salary has loaded. */
   balance: string;
   breakdown: string;
+  salaryStream: { pending: string; paid: string };
+  allowanceStream: { pending: string; paid: string };
   withdrawLabel: string;
   withdrawIcon: IconName;
   /** This month's numbers (E 2.1 tiles). */
@@ -64,6 +66,8 @@ export interface HomeViewModel {
   openTask: (taskId: string) => void;
   seeAllTasks: () => void;
   openWithdraw: () => void;
+  openSalary: () => void;
+  openAllowances: () => void;
   openSyncCenter: () => void;
 }
 
@@ -111,6 +115,18 @@ export function useHomeViewModel(): HomeViewModel {
           pending: balance.pending,
         })
       : 'Loading your earnings…',
+    salaryStream: balance.hasData
+      ? {
+          pending: formatMoney(balance.salaryPending),
+          paid: formatMoney(balance.salaryPaid),
+        }
+      : { pending: NOT_LOADED, paid: NOT_LOADED },
+    allowanceStream: balance.hasData
+      ? {
+          pending: formatMoney(balance.allowancePending),
+          paid: formatMoney(balance.allowanceGiven),
+        }
+      : { pending: NOT_LOADED, paid: NOT_LOADED },
     withdrawLabel: features.withdrawalRequests ? 'Request withdrawal' : 'View payouts',
     withdrawIcon: features.withdrawalRequests ? 'arrow-up-right' : 'list',
     stats: summary
@@ -153,6 +169,12 @@ export function useHomeViewModel(): HomeViewModel {
     },
     openWithdraw: () => {
       router.navigate('/withdraw');
+    },
+    openSalary: () => {
+      router.navigate('/earnings');
+    },
+    openAllowances: () => {
+      router.push('/earnings/allowances');
     },
     openSyncCenter: () => {
       router.push('/sync');

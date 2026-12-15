@@ -7,15 +7,19 @@ import { availableToWithdraw, pendingTotal } from '../domain/withdrawalRules';
 import { useWithdrawalsQuery } from './useWithdrawalQueries';
 
 export interface WithdrawableBalance {
-  /** What is available now: unpaid approved earnings + pending allowances minus held requests. */
+  /** Total Pending (Available): unpaid approved salary + pending allowances minus held requests. */
   available: number;
   /** Approved piece-rate earnings, all time. */
   approved: number;
-  /** Paid out, all time (salary payouts + given allowances). */
+  /** Total Paid, all time (salary payouts + paid allowances). */
   withdrawn: number;
-  /** Pending visible allowances (e.g. sample allowances not yet paid out). */
+  /** Pending piece-rate salary (unpaid order earnings). */
+  salaryPending: number;
+  /** Paid piece-rate salary (recorded salary payouts). */
+  salaryPaid: number;
+  /** Pending visible allowances (sample & daily allowances not yet paid). */
   allowancePending: number;
-  /** Given allowances (already paid out and counted in withdrawn). */
+  /** Paid allowances (already paid out and counted in total paid). */
   allowanceGiven: number;
   /** Held by requests waiting for the admin (always 0 against the real backend today). */
   pending: number;
@@ -41,6 +45,8 @@ export function useWithdrawableBalance(): WithdrawableBalance {
   const summary = salary.data?.summary;
   const allowances = salary.data?.allowances;
   const expenseTotals = allowancesQuery.data ? allowanceTotals(allowancesQuery.data) : null;
+  const salaryPending = summary?.remainingBalance ?? 0;
+  const salaryPaid = summary?.totalPaid ?? 0;
   const allowancePending =
     allowances && allowances.totalPending > 0
       ? allowances.totalPending
@@ -52,10 +58,12 @@ export function useWithdrawableBalance(): WithdrawableBalance {
   const pending = features.withdrawalRequests ? pendingTotal(withdrawals.data ?? []) : 0;
   return {
     available: summary
-      ? availableToWithdraw(roundToCents(summary.remainingBalance + allowancePending), pending)
+      ? availableToWithdraw(roundToCents(salaryPending + allowancePending), pending)
       : 0,
     approved: summary?.totalEarned ?? 0,
-    withdrawn: roundToCents((summary?.totalPaid ?? 0) + allowanceGiven),
+    withdrawn: roundToCents(salaryPaid + allowanceGiven),
+    salaryPending,
+    salaryPaid,
     allowancePending,
     allowanceGiven,
     pending,

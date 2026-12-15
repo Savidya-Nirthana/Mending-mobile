@@ -223,7 +223,7 @@ describe('useWithdrawalHistoryViewModel', () => {
 
     expect(result.current.categoryOptions).toEqual([
       { value: 'salary', label: 'Salary payouts' },
-      { value: 'expenses', label: 'Daily expenses (Rs. 1,000)' },
+      { value: 'expenses', label: 'Allowances (Rs. 1,000)' },
     ]);
 
     await act(async () => {

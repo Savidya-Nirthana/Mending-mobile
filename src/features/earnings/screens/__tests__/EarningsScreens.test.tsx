@@ -213,7 +213,7 @@ describe('AllowancesScreen', () => {
     useAllowancesViewModel.mockReturnValue(viewModel);
     await render(<AllowancesScreen />);
 
-    expect(screen.getByText('Daily expenses')).toBeTruthy();
+    expect(screen.getByText('Allowances')).toBeTruthy();
     expect(screen.getByTestId('allowances-received-total')).toBeTruthy();
     expect(screen.getByText('Today, 7 Dec · EXP-20261207-001')).toBeTruthy();
     expect(screen.getByText('Cash')).toBeTruthy();

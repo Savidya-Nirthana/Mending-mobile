@@ -30,7 +30,7 @@ export function AllowanceSummaryCard({
       </AppText>
       <View style={styles.row}>
         <AppText variant="body" color="textSecondary" style={styles.label}>
-          Received
+          Paid
         </AppText>
         <AppText variant="bodyStrong" color="success">
           {received}

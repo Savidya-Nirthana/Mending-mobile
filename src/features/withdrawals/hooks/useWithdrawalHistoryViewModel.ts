@@ -173,8 +173,8 @@ export function useWithdrawalHistoryViewModel({
       value: 'expenses',
       label:
         expenseTotals.received > 0
-          ? `Daily expenses (${formatMoney(expenseTotals.received)})`
-          : 'Daily expenses',
+          ? `Allowances (${formatMoney(expenseTotals.received)})`
+          : 'Allowances',
     },
   ];
 

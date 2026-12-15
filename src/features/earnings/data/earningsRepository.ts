@@ -41,6 +41,7 @@ export const earningsRepository = {
       allowances: response.expenseSummary
         ? {
             totalGiven: response.expenseSummary.totalGiven,
+            totalPending: response.expenseSummary.totalPending ?? 0,
             pendingCount: response.expenseSummary.pendingCount,
           }
         : null,

@@ -112,11 +112,11 @@ describe('useWithdrawalReviewViewModel', () => {
     const { result } = await renderLoaded('10000');
 
     expect(result.current.state).toBe('ready');
-    expect(result.current.amountLabel).toBe('LKR 10,000');
+    expect(result.current.amountLabel).toBe('Rs. 10,000');
     expect(result.current.rows).toEqual([
       { label: 'Payout account', value: 'BOC ···· 4421' },
-      { label: 'Fee', value: 'LKR 0' },
-      { label: 'Balance after', value: 'LKR 5,560' },
+      { label: 'Fee', value: 'Rs. 0' },
+      { label: 'Balance after', value: 'Rs. 5,560' },
       { label: 'Processing', value: 'Within 2 working days' },
     ]);
     expect(result.current.canSubmit).toBe(true);
@@ -127,7 +127,7 @@ describe('useWithdrawalReviewViewModel', () => {
 
     expect(result.current.state).toBe('invalid');
     expect(result.current.invalidReason).toBe(
-      'Amount is more than your available balance (LKR 15,560).',
+      'Amount is more than your available balance (Rs. 15,560).',
     );
     expect(result.current.canSubmit).toBe(false);
 
@@ -143,7 +143,7 @@ describe('useWithdrawalReviewViewModel', () => {
 
     expect(result.current.state).toBe('invalid');
     expect(result.current.invalidReason).toBe(
-      'Amount is more than your available balance (LKR 5,560).',
+      'Amount is more than your available balance (Rs. 5,560).',
     );
   });
 

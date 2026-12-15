@@ -154,8 +154,8 @@ describe('useWithdrawalHistoryViewModel', () => {
   it('totals what was paid and what is still pending', async () => {
     const result = await renderReady();
 
-    expect(result.current.withdrawnLabel).toBe('LKR 10,000');
-    expect(result.current.pendingLabel).toBe('LKR 10,000');
+    expect(result.current.withdrawnLabel).toBe('Rs. 10,000');
+    expect(result.current.pendingLabel).toBe('Rs. 10,000');
   });
 
   it('filters by status, and the last visible row closes the table', async () => {
@@ -177,7 +177,7 @@ describe('useWithdrawalHistoryViewModel', () => {
       ['wd-19', true],
     ]);
     // The totals cover every payout, whatever the filter.
-    expect(result.current.pendingLabel).toBe('LKR 10,000');
+    expect(result.current.pendingLabel).toBe('Rs. 10,000');
 
     await act(async () => {
       result.current.selectFilter('rejected');
@@ -208,8 +208,8 @@ describe('useWithdrawalHistoryViewModel', () => {
       ['SAL-0027', 'Bank transfer', 'Paid'],
       ['SAL-0019', 'Bank transfer', 'Paid'],
     ]);
-    expect(result.current.withdrawnLabel).toBe('LKR 10,000');
-    expect(result.current.pendingLabel).toBe('LKR 0');
+    expect(result.current.withdrawnLabel).toBe('Rs. 10,000');
+    expect(result.current.pendingLabel).toBe('Rs. 0');
 
     await act(async () => {
       result.current.selectFilter('pending');
@@ -223,7 +223,7 @@ describe('useWithdrawalHistoryViewModel', () => {
 
     expect(result.current.categoryOptions).toEqual([
       { value: 'salary', label: 'Salary payouts' },
-      { value: 'expenses', label: 'Daily expenses (LKR 1,000)' },
+      { value: 'expenses', label: 'Daily expenses (Rs. 1,000)' },
     ]);
 
     await act(async () => {
@@ -231,8 +231,8 @@ describe('useWithdrawalHistoryViewModel', () => {
     });
 
     expect(result.current.payoutCategory).toBe('expenses');
-    expect(result.current.expensesReceivedLabel).toBe('LKR 1,000');
-    expect(result.current.expensesPendingLabel).toBe('LKR 0');
+    expect(result.current.expensesReceivedLabel).toBe('Rs. 1,000');
+    expect(result.current.expensesPendingLabel).toBe('Rs. 0');
     expect(result.current.expenseItems).toHaveLength(1);
     expect(result.current.expenseItems[0]?.expenseNumber).toBe('EXP-20261214-001');
     expect(result.current.expenseItems[0]?.paymentMethod).toBe('Cash');

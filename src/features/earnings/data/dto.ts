@@ -75,6 +75,7 @@ export const salaryResponseSchema = z.object({
   expenseSummary: z
     .object({
       totalGiven: z.number(),
+      totalPending: z.number().optional(),
       pendingCount: z.number(),
     })
     .optional(),
@@ -122,7 +123,7 @@ export type SalaryDailyExpenseDto = Pick<
 export interface SalaryResponseDto {
   employee: { id: string; userId: string | null; name: string | null; role: string };
   salarySummary: z.infer<typeof salaryResponseSchema>['salarySummary'];
-  expenseSummary: { totalGiven: number; pendingCount: number };
+  expenseSummary: { totalGiven: number; totalPending: number; pendingCount: number };
   dailyExpenses: SalaryDailyExpenseDto[];
   acceptedAssignments: SalaryAssignmentDto[];
   payments: SalaryPaymentDto[];

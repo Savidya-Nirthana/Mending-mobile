@@ -143,6 +143,11 @@ export const mockEarningsApi: EarningsApi = {
             .filter((expense) => expense.status === 'GIVEN')
             .reduce((sum, expense) => sum + expense.amount, 0),
         ),
+        totalPending: roundToCents(
+          expenses
+            .filter((expense) => expense.status === 'PENDING')
+            .reduce((sum, expense) => sum + expense.amount, 0),
+        ),
         pendingCount: expenses.filter((expense) => expense.status === 'PENDING').length,
       },
       dailyExpenses: expenses.map((expense) => ({

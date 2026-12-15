@@ -75,7 +75,7 @@ describe('validateWithdrawalAmount', () => {
 
   it('refuses more than the balance with the E 5.2 message', () => {
     expect(validateWithdrawalAmount(20000, 15560)).toBe(
-      'Amount is more than your available balance (LKR 15,560).',
+      'Amount is more than your available balance (Rs. 15,560).',
     );
     expect(validateWithdrawalAmount(15560.01, 15560)).not.toBeNull();
   });

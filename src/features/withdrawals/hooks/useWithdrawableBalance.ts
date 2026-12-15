@@ -1,17 +1,22 @@
 import { useSalaryQuery } from '@/features/earnings';
 import { features } from '@/shared/config/features';
+import { roundToCents } from '@/shared/utils/number';
 
 import { availableToWithdraw, pendingTotal } from '../domain/withdrawalRules';
 
 import { useWithdrawalsQuery } from './useWithdrawalQueries';
 
 export interface WithdrawableBalance {
-  /** What can be requested now: unpaid approved earnings minus held requests. */
+  /** What is available now: unpaid approved earnings + pending allowances minus held requests. */
   available: number;
-  /** Approved earnings, all time. */
+  /** Approved piece-rate earnings, all time. */
   approved: number;
-  /** Paid out, all time. */
+  /** Paid out, all time (salary payouts + given allowances). */
   withdrawn: number;
+  /** Pending visible allowances (e.g. sample allowances not yet paid out). */
+  allowancePending: number;
+  /** Given allowances (already paid out and counted in withdrawn). */
+  allowanceGiven: number;
   /** Held by requests waiting for the admin (always 0 against the real backend today). */
   pending: number;
   /**
@@ -33,11 +38,18 @@ export function useWithdrawableBalance(): WithdrawableBalance {
   const withdrawals = useWithdrawalsQuery();
   const sources = features.withdrawalRequests ? [salary, withdrawals] : [salary];
   const summary = salary.data?.summary;
+  const allowances = salary.data?.allowances;
+  const allowancePending = allowances?.totalPending ?? 0;
+  const allowanceGiven = allowances?.totalGiven ?? 0;
   const pending = features.withdrawalRequests ? pendingTotal(withdrawals.data ?? []) : 0;
   return {
-    available: summary ? availableToWithdraw(summary.remainingBalance, pending) : 0,
+    available: summary
+      ? availableToWithdraw(roundToCents(summary.remainingBalance + allowancePending), pending)
+      : 0,
     approved: summary?.totalEarned ?? 0,
-    withdrawn: summary?.totalPaid ?? 0,
+    withdrawn: roundToCents((summary?.totalPaid ?? 0) + allowanceGiven),
+    allowancePending,
+    allowanceGiven,
     pending,
     hasData: sources.every((query) => query.data !== undefined),
     isError: sources.some((query) => query.isError),

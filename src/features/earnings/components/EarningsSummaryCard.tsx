@@ -7,15 +7,18 @@ import { AppText, Card, Divider } from '@/shared/ui';
 export interface EarningsSummaryCardProps {
   estimated: string;
   approved: string;
-  /** "− LKR 10,000". */
+  /** Pending visible allowances (e.g. "Rs. 2,000"), shown when > 0. */
+  pendingAllowances?: string | null;
+  /** "− Rs. 10,000". */
   withdrawn: string;
   available: string;
 }
 
-/** Estimated, approved, withdrawn and available (E 4.1). */
+/** Estimated, approved, pending allowances, withdrawn and available (E 4.1). */
 export function EarningsSummaryCard({
   estimated,
   approved,
+  pendingAllowances,
   withdrawn,
   available,
 }: EarningsSummaryCardProps): JSX.Element {
@@ -47,6 +50,21 @@ export function EarningsSummaryCard({
           {approved}
         </AppText>
       </View>
+      {pendingAllowances ? (
+        <View style={[styles.row, styles.approvedRow]}>
+          <View style={styles.labels}>
+            <AppText variant="body" color="textBody">
+              Pending allowances
+            </AppText>
+            <AppText variant="caption" color="textSecondary">
+              Available to receive
+            </AppText>
+          </View>
+          <AppText variant="value" color="primaryStrong" testID="earnings-pending-allowances">
+            {pendingAllowances}
+          </AppText>
+        </View>
+      ) : null}
       <Divider style={styles.divider} />
       <View style={styles.row}>
         <AppText variant="body" color="textSecondary" style={styles.labels}>

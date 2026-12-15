@@ -31,7 +31,13 @@ export interface EarningsViewModel {
   periodOptions: readonly SheetOption<PeriodPreset>[];
   selectedPreset: PeriodPreset;
   isPeriodSheetOpen: boolean;
-  summary: { estimated: string; approved: string; withdrawn: string; available: string } | null;
+  summary: {
+    estimated: string;
+    approved: string;
+    pendingAllowances: string | null;
+    withdrawn: string;
+    available: string;
+  } | null;
   /** Some work in the period has its price hidden by the admin, so the amounts leave it out. */
   hasHiddenAmounts: boolean;
   /** Daily allowances, once there are any. */
@@ -91,6 +97,8 @@ export function useEarningsViewModel(): EarningsViewModel {
       ? {
           estimated: formatMoney(summary.estimated),
           approved: formatMoney(summary.approved),
+          pendingAllowances:
+            balance.allowancePending > 0 ? formatMoney(balance.allowancePending) : null,
           withdrawn: `− ${formatMoney(balance.withdrawn)}`,
           available: formatMoney(balance.available),
         }
@@ -102,7 +110,9 @@ export function useEarningsViewModel(): EarningsViewModel {
             received: formatMoney(data.allowances.totalGiven),
             pending:
               data.allowances.pendingCount > 0
-                ? `${formatCount(data.allowances.pendingCount)} pending`
+                ? data.allowances.totalPending > 0
+                  ? `${formatMoney(data.allowances.totalPending)} pending (${formatCount(data.allowances.pendingCount)})`
+                  : `${formatCount(data.allowances.pendingCount)} pending`
                 : 'None pending',
           }
         : null,

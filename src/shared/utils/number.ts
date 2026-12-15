@@ -5,8 +5,15 @@ const centsAmountFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 2,
 });
 
-/** The currency every amount is in (backend salary summary `currency`). */
-export const CURRENCY = 'LKR';
+/** The currency every amount is displayed in. */
+export const CURRENCY = 'Rs.';
+
+/** Maps backend ISO currency codes ("LKR") to the user-facing display prefix ("Rs."). */
+export function displayCurrency(currency?: string | null): string {
+  const trimmed = currency?.trim();
+  if (!trimmed || trimmed.toUpperCase() === 'LKR') return CURRENCY;
+  return trimmed;
+}
 
 /** 1420 → "1,420". */
 export function formatCount(value: number): string {

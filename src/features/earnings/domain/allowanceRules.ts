@@ -1,6 +1,6 @@
 import type { StatusTone } from '@/shared/theme';
 import { formatDateTime, formatRelativeDayMonth, type CalendarDate } from '@/shared/utils/date';
-import { formatAmount, roundToCents } from '@/shared/utils/number';
+import { displayCurrency, formatAmount, roundToCents } from '@/shared/utils/number';
 
 import type { Allowance, AllowanceStatus, AllowanceSummary, PaymentMethod } from '../types';
 
@@ -43,9 +43,9 @@ export function formatPaymentMethod(method: PaymentMethod | null): string | null
   return method ? METHOD_LABELS[method] : null;
 }
 
-/** "LKR 1,500". */
+/** "Rs. 1,500". */
 export function formatAllowanceAmount(allowance: Pick<Allowance, 'amount' | 'currency'>): string {
-  return `${allowance.currency} ${formatAmount(allowance.amount)}`;
+  return `${displayCurrency(allowance.currency)} ${formatAmount(allowance.amount)}`;
 }
 
 /** "Cash · REF-123 · Travel and lunch": what is known about how it was handed over. */
@@ -121,5 +121,8 @@ export function toAllowanceListItem(allowance: Allowance, today: CalendarDate): 
 
 /** Shown on the Earnings overview only once there is something to show. */
 export function hasAllowances(summary: AllowanceSummary | null): summary is AllowanceSummary {
-  return summary !== null && (summary.totalGiven > 0 || summary.pendingCount > 0);
+  return (
+    summary !== null &&
+    (summary.totalGiven > 0 || summary.totalPending > 0 || summary.pendingCount > 0)
+  );
 }

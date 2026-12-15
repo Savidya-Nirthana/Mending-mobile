@@ -10,13 +10,13 @@ export interface ApprovedEarningsChartProps {
   bars: readonly ChartBar[];
 }
 
-/** "Approved earnings by day (LKR)" (E 4.1). Days with nothing approved show a thin grey bar. */
+/** "Approved earnings by day (Rs.)" (E 4.1). Days with nothing approved show a thin grey bar. */
 function ApprovedEarningsChartView({ bars }: ApprovedEarningsChartProps): JSX.Element {
   const isDense = bars.length > 14;
   return (
     <Card testID="earnings-chart">
       <AppText variant="bodyStrong" style={styles.title}>
-        Approved earnings by day (LKR)
+        Approved earnings by day (Rs.)
       </AppText>
       <View style={[styles.bars, isDense ? styles.denseGap : styles.gap]}>
         {bars.map((bar) => {

@@ -92,6 +92,7 @@ export default function EarningsScreen(): JSX.Element {
         <EarningsSummaryCard
           estimated={summary.estimated}
           approved={summary.approved}
+          pendingAllowances={summary.pendingAllowances}
           withdrawn={summary.withdrawn}
           available={summary.available}
         />

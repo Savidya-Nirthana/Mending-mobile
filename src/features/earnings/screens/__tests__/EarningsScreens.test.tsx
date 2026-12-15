@@ -38,10 +38,11 @@ function makeOverview(overrides: Partial<EarningsViewModel> = {}): EarningsViewM
     selectedPreset: 'thisMonth',
     isPeriodSheetOpen: false,
     summary: {
-      estimated: 'LKR 29,880',
-      approved: 'LKR 25,560',
-      withdrawn: '− LKR 10,000',
-      available: 'LKR 15,560',
+      estimated: 'Rs. 29,880',
+      approved: 'Rs. 25,560',
+      pendingAllowances: null,
+      withdrawn: '− Rs. 10,000',
+      available: 'Rs. 15,560',
     },
     hasHiddenAmounts: false,
     allowances: null,
@@ -145,8 +146,8 @@ describe('EarningsScreen', () => {
     await render(<EarningsScreen />);
 
     expect(screen.getByText('1–9 Oct 2026')).toBeTruthy();
-    expect(screen.getByText('LKR 25,560')).toBeTruthy();
-    expect(screen.getByText('− LKR 10,000')).toBeTruthy();
+    expect(screen.getByText('Rs. 25,560')).toBeTruthy();
+    expect(screen.getByText('− Rs. 10,000')).toBeTruthy();
     expect(screen.getByText('Only you can see your earnings.')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('earnings-change-period'));
@@ -158,15 +159,15 @@ describe('EarningsScreen', () => {
   it('shows the allowances card and the note about hidden rates when there are any', async () => {
     const viewModel = makeOverview({
       hasHiddenAmounts: true,
-      allowances: { received: 'LKR 3,000', pending: '1 pending' },
+      allowances: { received: 'Rs. 3,000', pending: 'Rs. 2,000 pending (1)' },
     });
     useEarningsViewModel.mockReturnValue(viewModel);
     await render(<EarningsScreen />);
 
     expect(screen.getByTestId('earnings-hidden-rates')).toBeTruthy();
-    expect(screen.getByText('Daily expenses')).toBeTruthy();
-    expect(screen.getByText('LKR 3,000')).toBeTruthy();
-    expect(screen.getByText('1 pending · Tap to view payment details')).toBeTruthy();
+    expect(screen.getByText('Allowances')).toBeTruthy();
+    expect(screen.getByText('Rs. 3,000')).toBeTruthy();
+    expect(screen.getByText('Rs. 2,000 pending (1) · Tap to view payment details')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('earnings-allowances'));
     expect(viewModel.openAllowances).toHaveBeenCalled();
   });

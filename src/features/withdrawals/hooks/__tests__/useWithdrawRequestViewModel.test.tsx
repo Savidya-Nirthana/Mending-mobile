@@ -106,7 +106,7 @@ describe('useWithdrawRequestViewModel', () => {
     const result = await renderReady();
 
     expect(result.current.viewModel).toMatchObject({
-      availableLabel: 'LKR 15,560',
+      availableLabel: 'Rs. 15,560',
       nothingToWithdraw: null,
       amountText: '',
       amountError: null,
@@ -124,7 +124,7 @@ describe('useWithdrawRequestViewModel', () => {
     fetchWithdrawals.mockResolvedValue([makeWithdrawal({ status: 'pending', amount: 5000 })]);
     const result = await renderReady();
 
-    expect(result.current.viewModel.availableLabel).toBe('LKR 10,560');
+    expect(result.current.viewModel.availableLabel).toBe('Rs. 10,560');
     expect(result.current.viewModel.quickAmounts.map((option) => option.label)).toEqual([
       '5,000',
       '10,000',
@@ -153,7 +153,7 @@ describe('useWithdrawRequestViewModel', () => {
 
     expect(result.current.viewModel.amountText).toBe('20,000');
     expect(result.current.viewModel.amountError).toBe(
-      'Amount is more than your available balance (LKR 15,560).',
+      'Amount is more than your available balance (Rs. 15,560).',
     );
     expect(result.current.viewModel.canReview).toBe(false);
 
@@ -228,7 +228,7 @@ describe('useWithdrawRequestViewModel', () => {
     );
     const result = await renderReady();
 
-    expect(result.current.viewModel.availableLabel).toBe('LKR 0');
+    expect(result.current.viewModel.availableLabel).toBe('Rs. 0');
     expect(result.current.viewModel.nothingToWithdraw?.title).toBe('Nothing to withdraw yet');
     expect(result.current.viewModel.quickAmounts).toEqual([]);
     expect(result.current.viewModel.canReview).toBe(false);
@@ -251,7 +251,7 @@ describe('useWithdrawRequestViewModel', () => {
     const result = await renderViewModel();
 
     await waitFor(() => {
-      expect(result.current.viewModel.availableLabel).toBe('LKR 15,560');
+      expect(result.current.viewModel.availableLabel).toBe('Rs. 15,560');
       expect(result.current.viewModel.account).not.toBeNull();
     });
     expect(result.current.viewModel.state).toBe('unavailable');

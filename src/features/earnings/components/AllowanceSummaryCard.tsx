@@ -22,11 +22,11 @@ export function AllowanceSummaryCard({
     <Card
       onPress={onPress}
       chevron
-      accessibilityLabel={`Daily expenses. ${received} received. ${pending}.`}
+      accessibilityLabel={`Allowances. ${received} received. ${pending}.`}
       testID="earnings-allowances"
     >
       <AppText variant="listTitle" weight="bold">
-        Daily expenses
+        Allowances
       </AppText>
       <View style={styles.row}>
         <AppText variant="body" color="textSecondary" style={styles.label}>

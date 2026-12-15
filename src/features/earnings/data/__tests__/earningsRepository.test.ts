@@ -35,7 +35,7 @@ describe('earningsRepository.fetchSalary', () => {
     getSalary.mockResolvedValue({
       employee: { id: 'e1', userId: 'user00006', name: 'Kasun Fernando', role: 'EMPLOYEE' },
       salarySummary: SUMMARY,
-      expenseSummary: { totalGiven: 3000, pendingCount: 1 },
+      expenseSummary: { totalGiven: 3000, totalPending: 2000, pendingCount: 1 },
       dailyExpenses: [],
       acceptedAssignments: [makeSalaryAssignmentDto(), { assignmentId: 'broken' }],
       payments: [makeSalaryPaymentDto({ paymentMethod: 'MOBILE_WALLET' })],
@@ -67,7 +67,7 @@ describe('earningsRepository.fetchSalary', () => {
       type: 'PARTIAL',
       salaryMonth: '2026-10',
     });
-    expect(salary.allowances).toEqual({ totalGiven: 3000, pendingCount: 1 });
+    expect(salary.allowances).toEqual({ totalGiven: 3000, totalPending: 2000, pendingCount: 1 });
   });
 
   it('shows reviewed amounts even when the task hid its prices (backend 83d287c)', async () => {

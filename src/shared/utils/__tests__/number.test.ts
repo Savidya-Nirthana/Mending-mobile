@@ -6,7 +6,7 @@ describe('money formatting', () => {
     expect(formatAmount(15560)).toBe('15,560');
     expect(formatAmount(3312.5)).toBe('3,312.50');
     expect(formatAmount(0.1 + 0.2)).toBe('0.30');
-    expect(formatMoney(15560)).toBe('LKR 15,560');
+    expect(formatMoney(15560)).toBe('Rs. 15,560');
     expect(roundToCents(100.005)).toBeCloseTo(100.01);
   });
 

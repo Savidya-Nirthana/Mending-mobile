@@ -46,8 +46,10 @@ export interface SalaryPayment {
 
 /** Daily allowances, all time (salary `expenseSummary`). */
 export interface AllowanceSummary {
-  /** LKR handed over. */
+  /** Rs. handed over (moves to withdrawn). */
   totalGiven: number;
+  /** Rs. pending payout (counts toward available balance). */
+  totalPending: number;
   /** Allowances not handed over yet. */
   pendingCount: number;
 }

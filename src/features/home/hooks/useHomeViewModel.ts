@@ -107,6 +107,7 @@ export function useHomeViewModel(): HomeViewModel {
       ? balanceBreakdown({
           approved: balance.approved,
           withdrawn: balance.withdrawn,
+          allowancePending: balance.allowancePending,
           pending: balance.pending,
         })
       : 'Loading your earnings…',

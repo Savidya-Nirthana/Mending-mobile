@@ -14,7 +14,7 @@ import { toApiError, type ApiError } from '@/shared/api/apiError';
 import { useIsOnline } from '@/shared/hooks/useIsOnline';
 import { useToday } from '@/shared/hooks/useToday';
 import { formatRelativeDayMonth, type CalendarDate } from '@/shared/utils/date';
-import { formatAmount, formatCount } from '@/shared/utils/number';
+import { CURRENCY, displayCurrency, formatAmount, formatCount } from '@/shared/utils/number';
 
 import { flattenTaskPages } from '../data/taskCache';
 import {
@@ -123,9 +123,9 @@ const ALLOWANCE_STATUS_LABELS: Record<AllowanceStatus, string> = {
   CANCELLED: 'Cancelled',
 };
 
-/** "LKR 1,500 · Given". */
+/** "Rs. 1,500 · Given". */
 function allowanceLabel(allowance: TaskAllowance): string {
-  const amount = `${allowance.currency} ${formatAmount(allowance.amount)}`;
+  const amount = `${displayCurrency(allowance.currency)} ${formatAmount(allowance.amount)}`;
   return `${amount} · ${ALLOWANCE_STATUS_LABELS[allowance.status]}`;
 }
 
@@ -142,7 +142,8 @@ function workSectionFor(task: Task): TaskWorkSection | null {
         return {
           id: line.orderLineId,
           label: parts.join(' · ') || 'Service',
-          value: line.unitRate === null ? 'Assigned' : `LKR ${formatAmount(line.unitRate)} / pc`,
+          value:
+            line.unitRate === null ? 'Assigned' : `${CURRENCY} ${formatAmount(line.unitRate)} / pc`,
         };
       }),
     };
@@ -181,7 +182,8 @@ function workSectionFor(task: Task): TaskWorkSection | null {
       return {
         id: item.id,
         label: parts.join(' · ') || 'Work',
-        value: item.amount === null ? pieces : `${pieces} · LKR ${formatAmount(item.amount)}`,
+        value:
+          item.amount === null ? pieces : `${pieces} · ${CURRENCY} ${formatAmount(item.amount)}`,
       };
     }),
   };

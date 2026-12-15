@@ -12,7 +12,7 @@ describe('toChartBars', () => {
       ['2', 0],
       ['3', 0.5],
     ]);
-    expect(bars[0]?.accessibilityLabel).toBe('1 Oct: LKR 1,000 approved');
+    expect(bars[0]?.accessibilityLabel).toBe('1 Oct: Rs. 1,000 approved');
   });
 
   it('labels every few bars on a long period', () => {

@@ -28,7 +28,7 @@ function makeAllowance(overrides: Partial<Allowance> = {}): Allowance {
 
 describe('allowanceRules', () => {
   it('formats the amount in its currency', () => {
-    expect(formatAllowanceAmount(makeAllowance({ amount: 1500.5 }))).toBe('LKR 1,500.50');
+    expect(formatAllowanceAmount(makeAllowance({ amount: 1500.5 }))).toBe('Rs. 1,500.50');
   });
 
   it('describes how a given allowance was handed over', () => {
@@ -69,7 +69,7 @@ describe('allowanceRules', () => {
   it('maps a given expense into structured payment details and hides method while pending', () => {
     const givenItem = toAllowanceListItem(makeAllowance(), '2026-12-07');
     expect(givenItem.expenseNumber).toBe('EXP-20261207-001');
-    expect(givenItem.amount).toBe('LKR 1,500');
+    expect(givenItem.amount).toBe('Rs. 1,500');
     expect(givenItem.paymentMethod).toBe('Cash');
     expect(givenItem.givenAtLabel).toBeTruthy();
     expect(givenItem.referenceNumber).toBe('REF-123');
@@ -85,7 +85,7 @@ describe('allowanceRules', () => {
 
   it('shows the overview card only when there is something to show', () => {
     expect(hasAllowances(null)).toBe(false);
-    expect(hasAllowances({ totalGiven: 0, pendingCount: 0 })).toBe(false);
-    expect(hasAllowances({ totalGiven: 0, pendingCount: 1 })).toBe(true);
+    expect(hasAllowances({ totalGiven: 0, totalPending: 0, pendingCount: 0 })).toBe(false);
+    expect(hasAllowances({ totalGiven: 0, totalPending: 2000, pendingCount: 1 })).toBe(true);
   });
 });

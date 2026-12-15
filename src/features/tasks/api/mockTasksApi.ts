@@ -501,6 +501,36 @@ export const mockTasksApi: TasksApi = {
     }
     return toDailyAssignment(task);
   },
+
+  async rejectTask(taskId: string, reason?: string): Promise<DailyAssignmentDto> {
+    await mockDelay();
+    const request = { method: 'PATCH', url: endpoints.tasks.reject(taskId) };
+    const task = tasks().find((candidate) => candidate.assignmentId === taskId);
+    if (!task) throw mockApiError(404, `Daily assignment "${taskId}" not found`, request);
+    if (task.status === 'REJECTED') {
+      return toDailyAssignment(task);
+    }
+    const canReject =
+      task.taskType === 'SAMPLE'
+        ? task.status === 'ASSIGNED' || task.status === 'ACCEPTED' || task.status === 'IN_PROGRESS'
+        : task.status === 'ASSIGNED';
+    if (!canReject) {
+      throw mockApiError(400, `Cannot reject task with status ${task.status}`, request);
+    }
+    task.status = 'REJECTED';
+    task.rejectedAt = new Date().toISOString();
+    task.rejectionReason = reason?.trim() || null;
+    return toDailyAssignment(task);
+  },
+
+  async completeSampleJob(taskId: string, workerNotes?: string): Promise<DailyAssignmentDto> {
+    await mockDelay();
+    return recordMockSubmission(taskId, {
+      items: [],
+      acceptedQuantity: null,
+      note: workerNotes?.trim() || null,
+    });
+  },
 };
 
 /** The body of submit-work, as the mock reads it. */

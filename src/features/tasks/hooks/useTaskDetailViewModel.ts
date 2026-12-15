@@ -31,6 +31,7 @@ import { WORK_UNIT, type AllowanceStatus, type Task, type TaskAllowance } from '
 
 import { useAcceptTask } from './useAcceptTask';
 import { usePendingAccepts } from './usePendingAccepts';
+import { useAcceptSampleJob, useRejectSampleJob } from './useSampleDecision';
 import { useTaskListQuery } from './useTaskListQuery';
 
 export type TaskDetailState = 'loading' | 'waitingForNetwork' | 'error' | 'notFound' | 'ready';
@@ -63,33 +64,53 @@ const SUPERVISOR_RECORDS = 'Your supervisor records your daily output.';
 function statusNoteFor(task: Task, today: CalendarDate): TaskStatusNote | null {
   switch (task.status) {
     case 'ASSIGNED':
-      return { tone: 'info', message: `Accept the task to start. ${SUPERVISOR_RECORDS}` };
+      return {
+        tone: 'info',
+        message:
+          task.type === 'SAMPLE'
+            ? 'Accept the task to start this sample.'
+            : `Accept the task to start. ${SUPERVISOR_RECORDS}`,
+      };
     case 'ACCEPTED':
     case 'IN_PROGRESS':
       // The backend refuses a photo or a submission before the task's day.
       if (isBeforeTaskDay(task, today)) {
         return {
           tone: 'info',
-          message: `You can submit this task from ${formatRelativeDayMonth(task.dueDate, today)}. ${SUPERVISOR_RECORDS}`,
+          message:
+            task.type === 'SAMPLE'
+              ? `You can accept or reject this sample job from ${formatRelativeDayMonth(task.dueDate, today)}.`
+              : `You can submit this task from ${formatRelativeDayMonth(task.dueDate, today)}. ${SUPERVISOR_RECORDS}`,
         };
       }
       return {
         tone: 'info',
         message:
           task.type === 'SAMPLE'
-            ? `When you finish, submit your count and any notes. ${SUPERVISOR_RECORDS}`
+            ? 'After completing the sample, tap Accept job or Reject job for admin review.'
             : `When you finish, photograph the signed tally sheet and submit your count. ${SUPERVISOR_RECORDS}`,
       };
     case 'SUBMITTED':
-      return { tone: 'info', message: `Submitted. ${SUPERVISOR_RECORDS}` };
+      return {
+        tone: 'info',
+        message:
+          task.type === 'SAMPLE'
+            ? 'Sample job accepted and sent to the admin dashboard for quotation review.'
+            : `Submitted. ${SUPERVISOR_RECORDS}`,
+      };
     case 'REVIEWED':
       return null;
     case 'REJECTED':
       return {
         tone: 'warning',
-        message: task.rejectionReason
-          ? `You declined this task: ${task.rejectionReason}`
-          : 'You declined this task.',
+        message:
+          task.type === 'SAMPLE'
+            ? task.rejectionReason
+              ? `Sample job rejected and sent for admin review: ${task.rejectionReason}`
+              : 'Sample job rejected and sent for admin review.'
+            : task.rejectionReason
+              ? `You declined this task: ${task.rejectionReason}`
+              : 'You declined this task.',
       };
     case 'CANCELLED':
       return { tone: 'warning', message: 'This task was cancelled.' };
@@ -127,8 +148,31 @@ function workSectionFor(task: Task): TaskWorkSection | null {
     };
   }
   if (task.workItems.length === 0) return null;
+  if (task.type === 'SAMPLE') {
+    const statusLabel =
+      task.status === 'REVIEWED'
+        ? 'Approved'
+        : task.status === 'SUBMITTED'
+          ? 'Accepted'
+          : task.status === 'REJECTED'
+            ? 'Rejected'
+            : 'Sample';
+    return {
+      title: 'Sample tasks',
+      rows: task.workItems.map((item) => {
+        const parts = [item.serviceName, item.garmentDescription].filter(
+          (part, index, all): part is string => part !== null && all.indexOf(part) === index,
+        );
+        return {
+          id: item.id,
+          label: parts.join(' · ') || 'Sample service',
+          value: statusLabel,
+        };
+      }),
+    };
+  }
   return {
-    title: task.type === 'SAMPLE' ? 'Sample lines' : 'Work recorded',
+    title: 'Work recorded',
     rows: task.workItems.map((item) => {
       const pieces = `${formatCount(item.quantity)} ${WORK_UNIT}`;
       const parts = [item.serviceName, item.garmentDescription].filter(
@@ -192,7 +236,9 @@ export interface TaskDetailViewModel {
   progress: ProgressCounts | null;
   statusNote: TaskStatusNote | null;
   canAccept: boolean;
-  /** Accepted work with no submission on its way. */
+  /** Accepted SAMPLE task ready for Accept job / Reject job decision. */
+  canDecideSample: boolean;
+  /** Accepted ORDER work with no submission on its way. */
   canSubmit: boolean;
   /** The submission failed: a new photo and counts replace it. */
   canRetake: boolean;
@@ -202,12 +248,17 @@ export interface TaskDetailViewModel {
   isOnline: boolean;
   syncPill: SyncPillState;
   isAccepting: boolean;
+  isAcceptingSampleJob: boolean;
+  isRejectingSampleJob: boolean;
   /** Accepted on this device while offline; the server hears about it when the network returns. */
   isAcceptQueued: boolean;
   acceptError: string | null;
+  sampleDecisionError: string | null;
   loadError: ApiError | null;
   isRefreshing: boolean;
   accept: () => void;
+  acceptSampleJob: (workerNotes?: string) => void;
+  rejectSampleJob: (reason?: string) => void;
   completeTask: () => void;
   retryUpload: () => void;
   openSyncCenter: () => void;
@@ -223,6 +274,8 @@ export interface TaskDetailViewModel {
 export function useTaskDetailViewModel(taskId: string): TaskDetailViewModel {
   const query = useTaskListQuery();
   const acceptTask = useAcceptTask();
+  const acceptSampleJobMutation = useAcceptSampleJob();
+  const rejectSampleJobMutation = useRejectSampleJob();
   const pendingAccepts = usePendingAccepts();
   const upload = useTaskUpload(taskId);
   const isOnline = useIsOnline();
@@ -244,10 +297,18 @@ export function useTaskDetailViewModel(taskId: string): TaskDetailViewModel {
 
   const canAccept = task !== null && pending === undefined && canAcceptTask(task);
   const isSubmittable = task !== null && canSubmitTask(task) && !isBeforeTaskDay(task, today);
+  const isSample = task?.type === 'SAMPLE';
+  const canDecideSample = isSample && isSubmittable;
 
   const openDailyExpenses = (): void => {
     router.push('/earnings/allowances');
   };
+
+  const sampleDecisionError = acceptSampleJobMutation.isError
+    ? toApiError(acceptSampleJobMutation.error).message
+    : rejectSampleJobMutation.isError
+      ? toApiError(rejectSampleJobMutation.error).message
+      : null;
 
   return {
     state,
@@ -260,22 +321,32 @@ export function useTaskDetailViewModel(taskId: string): TaskDetailViewModel {
     facts: task ? factsFor(task, today, openDailyExpenses) : [],
     workSection: task ? workSectionFor(task) : null,
     photos: task?.latestSubmission?.photoUrl ? [task.latestSubmission.photoUrl] : [],
-    progress: task ? getProgressCounts(task) : null,
+    progress: task && task.type !== 'SAMPLE' ? getProgressCounts(task) : null,
     statusNote: task ? statusNoteFor(task, today) : null,
     canAccept,
-    canSubmit: isSubmittable && upload === null,
-    canRetake: isSubmittable && upload?.status === 'failed',
+    canDecideSample,
+    canSubmit: !isSample && isSubmittable && upload === null,
+    canRetake: !isSample && isSubmittable && upload?.status === 'failed',
     upload,
     uploadBadge: upload ? uploadBadgeFor(upload.status) : null,
     isOnline,
     syncPill,
     isAccepting: pending !== undefined && !pending.isPaused,
+    isAcceptingSampleJob: acceptSampleJobMutation.isPending,
+    isRejectingSampleJob: rejectSampleJobMutation.isPending,
     isAcceptQueued: pending?.isPaused ?? false,
     acceptError: acceptTask.isError ? toApiError(acceptTask.error).message : null,
+    sampleDecisionError,
     loadError: state === 'error' ? toApiError(query.error) : null,
     isRefreshing: isPullRefreshing,
     accept: () => {
       if (canAccept) acceptTask.mutate({ taskId });
+    },
+    acceptSampleJob: (workerNotes?: string) => {
+      if (canDecideSample) acceptSampleJobMutation.mutate({ taskId, workerNotes });
+    },
+    rejectSampleJob: (reason?: string) => {
+      if (canDecideSample) rejectSampleJobMutation.mutate({ taskId, reason });
     },
     completeTask: () => {
       if (task?.type === 'SAMPLE') {

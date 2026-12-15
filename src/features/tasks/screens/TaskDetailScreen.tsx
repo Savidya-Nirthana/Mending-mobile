@@ -1,18 +1,21 @@
 import { useLocalSearchParams } from 'expo-router';
-import type { JSX } from 'react';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import { useState, type JSX } from 'react';
+import { Modal, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { TaskUploadNotice } from '@/features/submission';
-import { colors, spacing } from '@/shared/theme';
+import { colors, radius, spacing } from '@/shared/theme';
 import {
+  AppText,
   Banner,
   Button,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   Header,
   Loader,
   Screen,
   SyncStatusPill,
+  TextField,
 } from '@/shared/ui';
 
 import {
@@ -29,6 +32,9 @@ export default function TaskDetailScreen(): JSX.Element {
   const { id } = useLocalSearchParams<{ id: string }>();
   const viewModel = useTaskDetailViewModel(id);
   const { task, upload, syncPill } = viewModel;
+  const [showAcceptJobConfirm, setShowAcceptJobConfirm] = useState(false);
+  const [showRejectJobModal, setShowRejectJobModal] = useState(false);
+  const [rejectReason, setRejectReason] = useState('');
 
   const header = (
     <Header
@@ -85,6 +91,34 @@ export default function TaskDetailScreen(): JSX.Element {
         testID="task-accept"
       />
     );
+  } else if (viewModel.canDecideSample) {
+    footer = (
+      <View style={styles.sampleFooterRow}>
+        <Button
+          title="Reject job"
+          variant="danger"
+          leftIcon="x"
+          onPress={() => {
+            setRejectReason('');
+            setShowRejectJobModal(true);
+          }}
+          loading={viewModel.isRejectingSampleJob}
+          disabled={viewModel.isAcceptingSampleJob}
+          style={styles.sampleFooterButton}
+          testID="sample-reject-job"
+        />
+        <Button
+          title="Accept job"
+          variant="primary"
+          leftIcon="check"
+          onPress={() => setShowAcceptJobConfirm(true)}
+          loading={viewModel.isAcceptingSampleJob}
+          disabled={viewModel.isRejectingSampleJob}
+          style={styles.sampleFooterButton}
+          testID="sample-accept-job"
+        />
+      </View>
+    );
   } else if (upload?.status === 'failed' && (upload.canRetry || viewModel.canRetake)) {
     footer = (
       <View style={styles.footerButtons}>
@@ -140,6 +174,9 @@ export default function TaskDetailScreen(): JSX.Element {
         {viewModel.acceptError ? (
           <Banner variant="alert" tone="danger" message={viewModel.acceptError} />
         ) : null}
+        {viewModel.sampleDecisionError ? (
+          <Banner variant="alert" tone="danger" message={viewModel.sampleDecisionError} />
+        ) : null}
         {viewModel.isAcceptQueued ? (
           <Banner
             variant="alert"
@@ -158,7 +195,9 @@ export default function TaskDetailScreen(): JSX.Element {
           />
         ) : null}
         {viewModel.progress ? <TaskProgressTiles counts={viewModel.progress} /> : null}
-        {task.review ? <TaskReviewNotice review={task.review} /> : null}
+        {task.review ? (
+          <TaskReviewNotice review={task.review} isSample={task.type === 'SAMPLE'} />
+        ) : null}
         {task.latestSubmission?.note && !task.review ? (
           <Banner
             tone="info"
@@ -176,6 +215,82 @@ export default function TaskDetailScreen(): JSX.Element {
           />
         ) : null}
       </View>
+
+      <ConfirmDialog
+        visible={showAcceptJobConfirm}
+        title="Accept sample job?"
+        message="This will update the admin dashboard so the admin can review and accept the quotation."
+        confirmLabel="Accept job"
+        loading={viewModel.isAcceptingSampleJob}
+        onConfirm={() => {
+          setShowAcceptJobConfirm(false);
+          viewModel.acceptSampleJob();
+        }}
+        onCancel={() => setShowAcceptJobConfirm(false)}
+        testID="sample-accept-confirm-dialog"
+      />
+
+      <Modal
+        visible={showRejectJobModal}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => {
+          if (!viewModel.isRejectingSampleJob) setShowRejectJobModal(false);
+        }}
+      >
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={viewModel.isRejectingSampleJob ? undefined : () => setShowRejectJobModal(false)}
+          accessibilityRole="button"
+          accessibilityLabel="Dismiss"
+        >
+          <Pressable
+            style={styles.modalCard}
+            onPress={() => undefined}
+            testID="sample-reject-modal"
+          >
+            <AppText variant="heading">Reject sample job?</AppText>
+            <AppText variant="body" color="textSecondary" style={styles.modalMessage}>
+              Admin will see this rejection on the dashboard and review it before updating the
+              quotation.
+            </AppText>
+            <View style={styles.modalInput}>
+              <TextField
+                label="Rejection reason (optional)"
+                placeholder="e.g. Color mismatch or fabric issue..."
+                value={rejectReason}
+                onChangeText={setRejectReason}
+                multiline
+                maxLength={500}
+                testID="sample-reject-reason-input"
+              />
+            </View>
+            <View style={styles.modalActions}>
+              <Button
+                title="Cancel"
+                variant="secondary"
+                size="md"
+                onPress={() => setShowRejectJobModal(false)}
+                disabled={viewModel.isRejectingSampleJob}
+                style={styles.sampleFooterButton}
+              />
+              <Button
+                title="Reject job"
+                variant="danger"
+                size="md"
+                loading={viewModel.isRejectingSampleJob}
+                onPress={() => {
+                  setShowRejectJobModal(false);
+                  viewModel.rejectSampleJob(rejectReason.trim() || undefined);
+                }}
+                style={styles.sampleFooterButton}
+                testID="sample-reject-confirm"
+              />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </Screen>
   );
 }
@@ -183,4 +298,22 @@ export default function TaskDetailScreen(): JSX.Element {
 const styles = StyleSheet.create({
   content: { gap: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.lg },
   footerButtons: { gap: spacing.md + spacing.xxs },
+  sampleFooterRow: { flexDirection: 'row', gap: spacing.md },
+  sampleFooterButton: { flex: 1 },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: colors.backdrop,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xl,
+  },
+  modalCard: {
+    alignSelf: 'stretch',
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    padding: spacing.xl,
+  },
+  modalMessage: { marginTop: spacing.sm },
+  modalInput: { marginTop: spacing.lg },
+  modalActions: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.xl },
 });

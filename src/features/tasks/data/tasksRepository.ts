@@ -28,4 +28,40 @@ export const tasksRepository = {
     const dto = parseResponse(dailyAssignmentSchema, await tasksApi.acceptTask(taskId), url);
     return { id: dto.id, status: dto.status, acceptedAt: dto.acceptedAt ?? null };
   },
+
+  /** Rejects a sample (or assigned) task with an optional reason. */
+  async rejectTask(
+    taskId: string,
+    reason?: string,
+  ): Promise<{ id: string; status: AcceptedTask['status']; rejectionReason: string | null }> {
+    const url = endpoints.tasks.reject(taskId);
+    const dto = parseResponse(
+      dailyAssignmentSchema,
+      await tasksApi.rejectTask(taskId, reason),
+      url,
+    );
+    return {
+      id: dto.id,
+      status: dto.status,
+      rejectionReason: reason?.trim() || null,
+    };
+  },
+
+  /** Confirms a sample job as accepted by worker/customer for admin review (no piece counts). */
+  async completeSampleJob(
+    taskId: string,
+    workerNotes?: string,
+  ): Promise<{ id: string; status: AcceptedTask['status']; submittedAt: string | null }> {
+    const url = endpoints.submission.submitWork(taskId);
+    const dto = parseResponse(
+      dailyAssignmentSchema,
+      await tasksApi.completeSampleJob(taskId, workerNotes),
+      url,
+    );
+    return {
+      id: dto.id,
+      status: dto.status,
+      submittedAt: dto.submittedAt ?? new Date().toISOString(),
+    };
+  },
 };

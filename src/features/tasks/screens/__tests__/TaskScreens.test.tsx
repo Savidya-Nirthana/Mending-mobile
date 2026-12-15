@@ -80,6 +80,7 @@ function makeDetailViewModel(overrides: Partial<TaskDetailViewModel> = {}): Task
     progress: { done: 0, accepted: null },
     statusNote: { tone: 'info', message: 'Accept the task to start.' },
     canAccept: true,
+    canDecideSample: false,
     canSubmit: false,
     canRetake: false,
     upload: null,
@@ -87,11 +88,16 @@ function makeDetailViewModel(overrides: Partial<TaskDetailViewModel> = {}): Task
     isOnline: true,
     syncPill,
     isAccepting: false,
+    isAcceptingSampleJob: false,
+    isRejectingSampleJob: false,
     isAcceptQueued: false,
     acceptError: null,
+    sampleDecisionError: null,
     loadError: null,
     isRefreshing: false,
     accept: jest.fn(),
+    acceptSampleJob: jest.fn(),
+    rejectSampleJob: jest.fn(),
     completeTask: jest.fn(),
     retryUpload: jest.fn(),
     openSyncCenter: jest.fn(),
@@ -173,6 +179,22 @@ describe('TaskDetailScreen', () => {
 
     await fireEvent.press(screen.getByTestId('task-complete'));
     expect(viewModel.completeTask).toHaveBeenCalled();
+  });
+
+  it('offers Accept job and Reject job buttons for an accepted SAMPLE task', async () => {
+    const viewModel = makeDetailViewModel({
+      task: makeTask({ type: 'SAMPLE', status: 'ACCEPTED' }),
+      progress: null,
+      canAccept: false,
+      canDecideSample: true,
+      canSubmit: false,
+    });
+    useTaskDetailViewModel.mockReturnValue(viewModel);
+    await render(<TaskDetailScreen />);
+
+    expect(screen.getByTestId('sample-accept-job')).toBeTruthy();
+    expect(screen.getByTestId('sample-reject-job')).toBeTruthy();
+    expect(screen.queryByTestId('task-complete')).toBeNull();
   });
 
   it('explains a missing task', async () => {

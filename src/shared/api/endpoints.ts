@@ -26,6 +26,7 @@ export const endpoints = {
   tasks: {
     myTasks: `${API}/orders/my-tasks`,
     accept: (assignmentId: string): string => `${dailyAssignment(assignmentId)}/accept`,
+    reject: (assignmentId: string): string => `${dailyAssignment(assignmentId)}/reject`,
   },
   submission: {
     uploadPhoto: (assignmentId: string): string => `${dailyAssignment(assignmentId)}/signature`,

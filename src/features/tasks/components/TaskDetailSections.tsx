@@ -140,17 +140,20 @@ export function TaskProgressTiles({ counts }: TaskProgressTilesProps): JSX.Eleme
 
 export interface TaskReviewNoticeProps {
   review: TaskReview;
+  isSample?: boolean;
 }
 
-/** The supervisor's review: how many pieces were accepted, and their note. */
-export function TaskReviewNotice({ review }: TaskReviewNoticeProps): JSX.Element {
+/** The supervisor's review: how many pieces were accepted (or sample approval), and their note. */
+export function TaskReviewNotice({ review, isSample = false }: TaskReviewNoticeProps): JSX.Element {
   const count = review.acceptedQuantity;
-  const summary = `${formatCount(count)} ${count === 1 ? 'piece' : 'pieces'} accepted.`;
+  const summary = isSample
+    ? 'Sample job reviewed by admin.'
+    : `${formatCount(count)} ${count === 1 ? 'piece' : 'pieces'} accepted.`;
   return (
     <Banner
       tone="success"
       icon="check"
-      title="Reviewed by your supervisor"
+      title={isSample ? 'Reviewed by admin' : 'Reviewed by your supervisor'}
       message={review.notes ? `${summary}\n${review.notes}` : summary}
     />
   );

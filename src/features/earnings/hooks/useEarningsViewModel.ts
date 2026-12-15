@@ -105,14 +105,19 @@ export function useEarningsViewModel(): EarningsViewModel {
       : null,
     hasHiddenAmounts: summary?.hasHiddenAmounts ?? false,
     allowances:
-      data && hasAllowances(data.allowances)
+      data &&
+      (hasAllowances(data.allowances) || balance.allowancePending > 0 || balance.allowanceGiven > 0)
         ? {
-            received: formatMoney(data.allowances.totalGiven),
+            received: formatMoney(balance.allowanceGiven),
             pending:
-              data.allowances.pendingCount > 0
-                ? data.allowances.totalPending > 0
-                  ? `${formatMoney(data.allowances.totalPending)} pending (${formatCount(data.allowances.pendingCount)})`
-                  : `${formatCount(data.allowances.pendingCount)} pending`
+              (data.allowances?.pendingCount ?? 0) > 0 || balance.allowancePending > 0
+                ? balance.allowancePending > 0
+                  ? `${formatMoney(balance.allowancePending)} pending${
+                      (data.allowances?.pendingCount ?? 0) > 0
+                        ? ` (${formatCount(data.allowances!.pendingCount)})`
+                        : ''
+                    }`
+                  : `${formatCount(data.allowances!.pendingCount)} pending`
                 : 'None pending',
           }
         : null,

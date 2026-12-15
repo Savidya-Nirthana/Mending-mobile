@@ -1,4 +1,4 @@
-import { useSalaryQuery } from '@/features/earnings';
+import { allowanceTotals, useAllowancesQuery, useSalaryQuery } from '@/features/earnings';
 import { features } from '@/shared/config/features';
 import { roundToCents } from '@/shared/utils/number';
 
@@ -35,12 +35,20 @@ export interface WithdrawableBalance {
 /** The balance Home, Earnings and Withdraw all show (E 2.1, E 4.1, E 5.1), from one place. */
 export function useWithdrawableBalance(): WithdrawableBalance {
   const salary = useSalaryQuery();
+  const allowancesQuery = useAllowancesQuery();
   const withdrawals = useWithdrawalsQuery();
   const sources = features.withdrawalRequests ? [salary, withdrawals] : [salary];
   const summary = salary.data?.summary;
   const allowances = salary.data?.allowances;
-  const allowancePending = allowances?.totalPending ?? 0;
-  const allowanceGiven = allowances?.totalGiven ?? 0;
+  const expenseTotals = allowancesQuery.data ? allowanceTotals(allowancesQuery.data) : null;
+  const allowancePending =
+    allowances && allowances.totalPending > 0
+      ? allowances.totalPending
+      : (expenseTotals?.pending ?? allowances?.totalPending ?? 0);
+  const allowanceGiven =
+    allowances && allowances.totalGiven > 0
+      ? allowances.totalGiven
+      : (expenseTotals?.received ?? allowances?.totalGiven ?? 0);
   const pending = features.withdrawalRequests ? pendingTotal(withdrawals.data ?? []) : 0;
   return {
     available: summary
@@ -56,6 +64,10 @@ export function useWithdrawableBalance(): WithdrawableBalance {
     error: sources.find((query) => query.error !== null)?.error ?? null,
     isPaused: sources.some((query) => query.fetchStatus === 'paused'),
     refetch: () =>
-      Promise.all([salary.refetch(), features.withdrawalRequests ? withdrawals.refetch() : null]),
+      Promise.all([
+        salary.refetch(),
+        allowancesQuery.refetch(),
+        features.withdrawalRequests ? withdrawals.refetch() : null,
+      ]),
   };
 }

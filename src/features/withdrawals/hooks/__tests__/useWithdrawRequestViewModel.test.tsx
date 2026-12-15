@@ -29,6 +29,9 @@ jest.mock('@/features/earnings', () => {
     jest.requireActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
   return {
     useSalaryQuery: () => useQuery({ queryKey: ['earnings', 'salary'], queryFn: mockFetchSalary }),
+    useAllowancesQuery: () =>
+      useQuery({ queryKey: ['earnings', 'allowances'], queryFn: () => Promise.resolve([]) }),
+    allowanceTotals: () => ({ received: 0, pending: 0, pendingCount: 0 }),
     invalidateEarnings: () => Promise.resolve(),
   };
 });

@@ -30,7 +30,7 @@ function makeViewModel(overrides: Partial<HomeViewModel> = {}): HomeViewModel {
     withdrawIcon: 'arrow-up-right',
     stats: { items: '1,420', accepted: '1,296', estimatedEarnings: '29,880' },
     earningsUnavailable: false,
-    todaysTasks: [
+    tasks: [
       {
         task: makeTask({ id: 't1', status: 'ACCEPTED' }),
         badge: { label: 'In progress', tone: 'info' },
@@ -44,9 +44,26 @@ function makeViewModel(overrides: Partial<HomeViewModel> = {}): HomeViewModel {
         uploadBadge: null,
       },
     ],
+    tasksHeading: "Today's tasks",
+    tasksEmpty: {
+      title: 'Nothing due today',
+      body: 'Tasks due today and anything overdue will show here.',
+    },
+    selectedDay: '0',
+    dateSelectorLabel: 'Today · Wed 16 Dec',
+    dateOptions: [
+      { value: '0', label: 'Today', detail: 'Wed 16 Dec · 2 tasks' },
+      { value: '1', label: 'Tomorrow', detail: 'Thu 17 Dec · No tasks' },
+      { value: '2', label: 'Fri 18 Dec', detail: 'No tasks' },
+      { value: '3', label: 'Sat 19 Dec', detail: '1 task' },
+    ],
+    isDateSheetOpen: false,
     hasMoreTasks: false,
     tasksState: 'ready',
     isRefreshing: false,
+    openDateSheet: jest.fn(),
+    closeDateSheet: jest.fn(),
+    selectDay: jest.fn(),
     refresh: jest.fn(),
     retryTasks: jest.fn(),
     openTask: jest.fn(),
@@ -83,8 +100,39 @@ describe('HomeScreen', () => {
   });
 
   it('says so when nothing is due today', async () => {
-    useHomeViewModel.mockReturnValue(makeViewModel({ todaysTasks: [] }));
+    useHomeViewModel.mockReturnValue(makeViewModel({ tasks: [] }));
     await render(<HomeScreen />);
     expect(screen.getByText('Nothing due today')).toBeTruthy();
+  });
+
+  it('opens the date selector sheet and selects a day', async () => {
+    const viewModel = makeViewModel({ isDateSheetOpen: true });
+    useHomeViewModel.mockReturnValue(viewModel);
+    await render(<HomeScreen />);
+
+    await fireEvent.press(screen.getByTestId('home-task-date-selector'));
+    expect(viewModel.openDateSheet).toHaveBeenCalled();
+
+    expect(screen.getByText('Show tasks for')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('home-task-date-sheet-3'));
+    expect(viewModel.selectDay).toHaveBeenCalledWith('3');
+  });
+
+  it('shows the selected day heading and empty state for a future date', async () => {
+    useHomeViewModel.mockReturnValue(
+      makeViewModel({
+        tasks: [],
+        tasksHeading: 'Tasks for Sat 19 Dec',
+        tasksEmpty: {
+          title: 'Nothing due on Sat 19 Dec',
+          body: 'Open tasks scheduled for Sat 19 Dec will show here.',
+        },
+        selectedDay: '3',
+        dateSelectorLabel: 'Sat 19 Dec',
+      }),
+    );
+    await render(<HomeScreen />);
+    expect(screen.getByText('Tasks for Sat 19 Dec')).toBeTruthy();
+    expect(screen.getByText('Nothing due on Sat 19 Dec')).toBeTruthy();
   });
 });

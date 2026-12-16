@@ -74,6 +74,20 @@ export function isOnTodaysList(
   return isTaskOpen(task.status) && task.dueDate <= today;
 }
 
+/**
+ * Open tasks shown on the Home dashboard for a chosen day:
+ * - Today (or earlier): open tasks due today plus anything overdue.
+ * - Future day: open tasks scheduled for that exact calendar day.
+ */
+export function isOnHomeTaskList(
+  task: Pick<Task, 'status' | 'dueDate'>,
+  selectedDate: CalendarDate,
+  today: CalendarDate,
+): boolean {
+  if (selectedDate <= today) return isOnTodaysList(task, today);
+  return isTaskOpen(task.status) && task.dueDate === selectedDate;
+}
+
 /** Open tasks: the "4 assigned to you" count (E 3.1). */
 export function countOpenTasks(tasks: readonly Pick<Task, 'status'>[]): number {
   return tasks.filter((task) => isTaskOpen(task.status)).length;

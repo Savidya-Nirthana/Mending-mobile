@@ -6,7 +6,12 @@ export type { TaskCardProps } from './components/TaskCard';
 export { registerTaskMutationDefaults } from './data/acceptTaskMutation';
 export { invalidateTaskList } from './data/invalidateTasks';
 export { markTaskSubmitted } from './data/markTaskSubmitted';
-export { countOpenTasks, isOnTodaysList, sortTasksForList } from './domain/taskFilters';
+export {
+  countOpenTasks,
+  isOnHomeTaskList,
+  isOnTodaysList,
+  sortTasksForList,
+} from './domain/taskFilters';
 export { canSubmitTask, canSubmitTaskOn, isBeforeTaskDay } from './domain/taskRules';
 export type { ConfirmedSubmission, ConfirmedWorkItem } from './domain/taskRules';
 export { getDueLabel, getTaskBadge } from './domain/taskStatus';

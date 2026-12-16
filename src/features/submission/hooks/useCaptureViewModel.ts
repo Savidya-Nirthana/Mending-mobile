@@ -1,7 +1,7 @@
 import { useCameraPermissions, type CameraView } from 'expo-camera';
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import { canSubmitTask, useTask, type Task } from '@/features/tasks';
 import { useIsAppActive } from '@/shared/hooks/useIsAppActive';
@@ -10,6 +10,7 @@ import { logger } from '@/shared/lib/logger';
 import type { SyncPillState } from '../domain/uploadRules';
 import { compressPhoto, type PhotoFile } from '../services/imageCompressor';
 import { deleteFile } from '../services/photoFiles';
+import { pickDevicePhoto } from '../services/pickDevicePhoto';
 
 import { useSyncPill } from './useUploads';
 
@@ -41,6 +42,8 @@ export interface CaptureViewModel {
   isCameraActive: boolean;
   /** The preview is running and no photo is being processed. */
   canCapture: boolean;
+  /** True on web so testers can upload an image from device storage without camera access. */
+  canPickPhoto: boolean;
   isProcessing: boolean;
   photo: PhotoFile | null;
   errorMessage: string | null;
@@ -48,6 +51,7 @@ export interface CaptureViewModel {
   onCameraReady: () => void;
   onCameraMountError: () => void;
   takePhoto: () => void;
+  pickPhoto: () => void;
   retake: () => void;
   confirmPhoto: () => void;
   requestPermission: () => void;
@@ -146,12 +150,49 @@ export function useCaptureViewModel(taskId: string): CaptureViewModel {
     }
   };
 
+  const pickPhoto = async (): Promise<void> => {
+    if (isBusy.current) return;
+    isBusy.current = true;
+    setIsProcessing(true);
+    setErrorMessage(null);
+    try {
+      const picked = await pickDevicePhoto();
+      if (!picked || isClosed.current) return;
+      let result: PhotoFile = picked;
+      try {
+        result = await compressPhoto(picked);
+      } catch {
+        result = picked;
+      }
+      if (isClosed.current) {
+        deleteFile(result.uri);
+        return;
+      }
+      if (ownedPhotoUri.current) deleteFile(ownedPhotoUri.current);
+      ownedPhotoUri.current = result.uri;
+      setPhoto(result);
+      logger.breadcrumb('photo_captured', {
+        taskId,
+        width: result.width,
+        height: result.height,
+        source: 'device_picker',
+      });
+    } catch (error) {
+      logger.warn('Picking a photo failed', { error });
+      setErrorMessage("Couldn't load the selected image. Please try another photo.");
+    } finally {
+      isBusy.current = false;
+      setIsProcessing(false);
+    }
+  };
+
   return {
     state,
     task,
     cameraRef,
     isCameraActive,
     canCapture: isCameraActive && isCameraReady && !isProcessing,
+    canPickPhoto: Platform.OS === 'web',
     isProcessing,
     photo,
     errorMessage,
@@ -165,6 +206,9 @@ export function useCaptureViewModel(taskId: string): CaptureViewModel {
     },
     takePhoto: () => {
       void takePhoto();
+    },
+    pickPhoto: () => {
+      void pickPhoto();
     },
     retake: () => {
       if (ownedPhotoUri.current) deleteFile(ownedPhotoUri.current);

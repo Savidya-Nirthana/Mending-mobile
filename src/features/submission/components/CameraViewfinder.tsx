@@ -4,19 +4,21 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, radius, sizes, spacing } from '@/shared/theme';
-import { AppText, Banner, IconButton } from '@/shared/ui';
+import { AppText, Banner, Button, IconButton } from '@/shared/ui';
 
 export interface CameraViewfinderProps {
   cameraRef: RefObject<CameraView | null>;
   /** Mounts the camera. False while the screen is hidden or the app is in the background. */
   isActive: boolean;
   canCapture: boolean;
+  canPickPhoto?: boolean;
   isProcessing: boolean;
   errorMessage: string | null;
   title: string;
   onCameraReady: () => void;
   onMountError: () => void;
   onCapture: () => void;
+  onPickPhoto?: () => void;
   onClose: () => void;
 }
 
@@ -25,12 +27,14 @@ export function CameraViewfinder({
   cameraRef,
   isActive,
   canCapture,
+  canPickPhoto = false,
   isProcessing,
   errorMessage,
   title,
   onCameraReady,
   onMountError,
   onCapture,
+  onPickPhoto,
   onClose,
 }: CameraViewfinderProps): JSX.Element {
   const insets = useSafeAreaInsets();
@@ -87,6 +91,19 @@ export function CameraViewfinder({
         <AppText variant="caption" color="primaryText" style={styles.hint}>
           {isProcessing ? 'Preparing the photo…' : 'Tap to take the photo'}
         </AppText>
+        {canPickPhoto && onPickPhoto ? (
+          <Button
+            title="Choose photo from device"
+            leftIcon="upload"
+            variant="inverse"
+            size="md"
+            fullWidth={false}
+            disabled={isProcessing}
+            onPress={onPickPhoto}
+            style={styles.uploadButton}
+            testID="camera-upload-photo"
+          />
+        ) : null}
       </View>
     </View>
   );
@@ -128,4 +145,5 @@ const styles = StyleSheet.create({
   },
   shutterDiscIdle: { backgroundColor: colors.overlayOnPrimary },
   hint: { marginTop: spacing.md },
+  uploadButton: { marginTop: spacing.lg },
 });

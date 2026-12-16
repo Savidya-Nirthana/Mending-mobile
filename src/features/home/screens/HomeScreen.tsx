@@ -9,6 +9,7 @@ import {
   ErrorState,
   Loader,
   NetworkBanner,
+  OptionSheet,
   Screen,
   SectionHeader,
   SyncStatusPill,
@@ -18,6 +19,7 @@ import { BalanceCard } from '../components/BalanceCard';
 import { HomeGreeting } from '../components/HomeGreeting';
 import { HomeStats } from '../components/HomeStats';
 import { PaymentStreamCards } from '../components/PaymentStreamCards';
+import { TaskDateSelector } from '../components/TaskDateSelector';
 import { useHomeViewModel } from '../hooks/useHomeViewModel';
 
 /** Home (E 2.1). */
@@ -82,11 +84,12 @@ export default function HomeScreen(): JSX.Element {
           estimatedEarnings={viewModel.stats.estimatedEarnings}
         />
         <SectionHeader
-          title="Today's tasks"
+          title={viewModel.tasksHeading}
           actionLabel="See all"
           onAction={viewModel.seeAllTasks}
           style={styles.sectionHeader}
         />
+        <TaskDateSelector label={viewModel.dateSelectorLabel} onPress={viewModel.openDateSheet} />
         {viewModel.tasksState === 'loading' ? <Loader label="Loading your tasks" /> : null}
         {viewModel.tasksState === 'waitingForNetwork' ? (
           <EmptyState
@@ -96,14 +99,14 @@ export default function HomeScreen(): JSX.Element {
           />
         ) : null}
         {viewModel.tasksState === 'error' ? <ErrorState onRetry={viewModel.retryTasks} /> : null}
-        {viewModel.tasksState === 'ready' && viewModel.todaysTasks.length === 0 ? (
+        {viewModel.tasksState === 'ready' && viewModel.tasks.length === 0 ? (
           <EmptyState
             icon="check-circle"
-            title="Nothing due today"
-            body="Tasks due today and anything overdue will show here."
+            title={viewModel.tasksEmpty.title}
+            body={viewModel.tasksEmpty.body}
           />
         ) : null}
-        {viewModel.todaysTasks.map((item) => (
+        {viewModel.tasks.map((item) => (
           <TaskCard
             key={item.task.id}
             task={item.task}
@@ -115,6 +118,15 @@ export default function HomeScreen(): JSX.Element {
           />
         ))}
       </View>
+      <OptionSheet
+        visible={viewModel.isDateSheetOpen}
+        title="Show tasks for"
+        options={viewModel.dateOptions}
+        selected={viewModel.selectedDay}
+        onSelect={viewModel.selectDay}
+        onClose={viewModel.closeDateSheet}
+        testID="home-task-date-sheet"
+      />
     </Screen>
   );
 }

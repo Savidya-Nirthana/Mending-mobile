@@ -1,6 +1,7 @@
 import type { TaskStatus } from '../../types';
 import {
   countOpenTasks,
+  isOnHomeTaskList,
   isOnTodaysList,
   matchesTaskFilter,
   sortTasksForList,
@@ -130,5 +131,51 @@ describe("Today's tasks and the open count", () => {
         makeTask({ status: 'REJECTED' }),
       ]),
     ).toBe(2);
+  });
+});
+
+describe('isOnHomeTaskList', () => {
+  it('matches today and overdue open tasks when today is selected', () => {
+    expect(isOnHomeTaskList(makeTask({ status: 'ACCEPTED', dueDate: today }), today, today)).toBe(
+      true,
+    );
+    expect(
+      isOnHomeTaskList(makeTask({ status: 'ASSIGNED', dueDate: '2026-10-01' }), today, today),
+    ).toBe(true);
+    expect(
+      isOnHomeTaskList(makeTask({ status: 'ASSIGNED', dueDate: '2026-10-10' }), today, today),
+    ).toBe(false);
+    expect(isOnHomeTaskList(makeTask({ status: 'SUBMITTED', dueDate: today }), today, today)).toBe(
+      false,
+    );
+  });
+
+  it('matches only open tasks due on the exact future date', () => {
+    const tomorrow = '2026-10-10';
+    const dayAfter = '2026-10-11';
+    expect(
+      isOnHomeTaskList(makeTask({ status: 'ASSIGNED', dueDate: tomorrow }), tomorrow, today),
+    ).toBe(true);
+    expect(
+      isOnHomeTaskList(makeTask({ status: 'ACCEPTED', dueDate: tomorrow }), tomorrow, today),
+    ).toBe(true);
+    expect(
+      isOnHomeTaskList(makeTask({ status: 'ASSIGNED', dueDate: today }), tomorrow, today),
+    ).toBe(false);
+    expect(
+      isOnHomeTaskList(makeTask({ status: 'ASSIGNED', dueDate: '2026-10-01' }), tomorrow, today),
+    ).toBe(false);
+    expect(
+      isOnHomeTaskList(makeTask({ status: 'ASSIGNED', dueDate: dayAfter }), tomorrow, today),
+    ).toBe(false);
+    expect(
+      isOnHomeTaskList(makeTask({ status: 'SUBMITTED', dueDate: tomorrow }), tomorrow, today),
+    ).toBe(false);
+    expect(
+      isOnHomeTaskList(makeTask({ status: 'REVIEWED', dueDate: tomorrow }), tomorrow, today),
+    ).toBe(false);
+    expect(
+      isOnHomeTaskList(makeTask({ status: 'REJECTED', dueDate: tomorrow }), tomorrow, today),
+    ).toBe(false);
   });
 });

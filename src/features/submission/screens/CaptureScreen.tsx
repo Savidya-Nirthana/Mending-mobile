@@ -1,10 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type { JSX } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { spacing } from '@/shared/theme';
-import { EmptyState, Header, Loader, Screen, SyncStatusPill } from '@/shared/ui';
+import { Button, EmptyState, Header, Loader, Screen, SyncStatusPill } from '@/shared/ui';
 
 import { CameraViewfinder } from '../components/CameraViewfinder';
 import { PhotoReview } from '../components/PhotoReview';
@@ -25,12 +25,14 @@ export default function CaptureScreen(): JSX.Element {
           cameraRef={viewModel.cameraRef}
           isActive={viewModel.isCameraActive}
           canCapture={viewModel.canCapture}
+          canPickPhoto={viewModel.canPickPhoto}
           isProcessing={viewModel.isProcessing}
           errorMessage={viewModel.errorMessage}
           title={task?.title ?? 'Tally sheet photo'}
           onCameraReady={viewModel.onCameraReady}
           onMountError={viewModel.onCameraMountError}
           onCapture={viewModel.takePhoto}
+          onPickPhoto={viewModel.pickPhoto}
           onClose={viewModel.goBack}
         />
       </>
@@ -70,24 +72,52 @@ export default function CaptureScreen(): JSX.Element {
     <Screen header={header}>
       {state === 'checkingPermission' ? <Loader fullScreen /> : null}
       {state === 'askPermission' ? (
-        <EmptyState
-          icon="camera"
-          title="Allow camera access"
-          body="StitchFlow uses the camera to photograph your tally sheet. A photo is only taken when you press the shutter."
-          actionLabel="Allow camera"
-          onAction={viewModel.requestPermission}
-          testID="capture-ask-permission"
-        />
+        <View style={styles.fallbackWrap}>
+          <EmptyState
+            icon="camera"
+            title="Allow camera access"
+            body="StitchFlow uses the camera to photograph your tally sheet. A photo is only taken when you press the shutter."
+            actionLabel="Allow camera"
+            onAction={viewModel.requestPermission}
+            testID="capture-ask-permission"
+          />
+          {viewModel.canPickPhoto ? (
+            <View style={styles.fallbackButton}>
+              <Button
+                title="Choose photo from device"
+                leftIcon="upload"
+                variant="outline"
+                onPress={viewModel.pickPhoto}
+                loading={viewModel.isProcessing}
+                testID="capture-upload-photo"
+              />
+            </View>
+          ) : null}
+        </View>
       ) : null}
       {state === 'permissionBlocked' ? (
-        <EmptyState
-          icon="camera-off"
-          title="Camera access is off"
-          body="Turn on camera access for StitchFlow in your phone's settings to photograph your tally sheet."
-          actionLabel="Open settings"
-          onAction={viewModel.openSettings}
-          testID="capture-permission-blocked"
-        />
+        <View style={styles.fallbackWrap}>
+          <EmptyState
+            icon="camera-off"
+            title="Camera access is off"
+            body="Turn on camera access for StitchFlow in your phone's settings to photograph your tally sheet."
+            actionLabel="Open settings"
+            onAction={viewModel.openSettings}
+            testID="capture-permission-blocked"
+          />
+          {viewModel.canPickPhoto ? (
+            <View style={styles.fallbackButton}>
+              <Button
+                title="Choose photo from device"
+                leftIcon="upload"
+                variant="outline"
+                onPress={viewModel.pickPhoto}
+                loading={viewModel.isProcessing}
+                testID="capture-upload-photo"
+              />
+            </View>
+          ) : null}
+        </View>
       ) : null}
       {state === 'unavailable' ? (
         <EmptyState
@@ -105,4 +135,6 @@ export default function CaptureScreen(): JSX.Element {
 
 const styles = StyleSheet.create({
   content: { paddingTop: spacing.lg },
+  fallbackWrap: { flex: 1, justifyContent: 'center' },
+  fallbackButton: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl },
 });

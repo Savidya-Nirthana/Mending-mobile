@@ -14,7 +14,7 @@ import {
 import {
   getDueLabel,
   getTaskBadge,
-  isOnTodaysList,
+  isOnHomeTaskList,
   sortTasksForList,
   useTasks,
   type DueLabel,
@@ -25,10 +25,21 @@ import { useWithdrawableBalance } from '@/features/withdrawals';
 import { features } from '@/shared/config/features';
 import { useIsOnline } from '@/shared/hooks/useIsOnline';
 import { useToday } from '@/shared/hooks/useToday';
-import type { IconName } from '@/shared/ui';
+import type { IconName, SheetOption } from '@/shared/ui';
 import { formatAmount, formatCount, formatMoney } from '@/shared/utils/number';
 
-import { balanceBreakdown, greetingFor, TODAYS_TASKS_LIMIT } from '../domain/homeRules';
+import {
+  balanceBreakdown,
+  greetingFor,
+  HOME_TASK_DAY_OFFSETS,
+  homeTaskDateFor,
+  homeTaskDateLabel,
+  homeTaskDateOption,
+  homeTasksEmptyMessage,
+  homeTasksHeading,
+  TODAYS_TASKS_LIMIT,
+  type HomeTaskDayOffset,
+} from '../domain/homeRules';
 
 export interface HomeTaskItem {
   task: Task;
@@ -56,11 +67,20 @@ export interface HomeViewModel {
   stats: { items: string; accepted: string; estimatedEarnings: string };
   /** The salary could not be loaded and nothing is cached. */
   earningsUnavailable: boolean;
-  todaysTasks: HomeTaskItem[];
-  /** More open tasks are due today or overdue than the list shows. */
+  tasks: HomeTaskItem[];
+  tasksHeading: string;
+  tasksEmpty: { title: string; body: string };
+  selectedDay: HomeTaskDayOffset;
+  dateSelectorLabel: string;
+  dateOptions: readonly SheetOption<HomeTaskDayOffset>[];
+  isDateSheetOpen: boolean;
+  /** More open tasks are due for the selected day than the list shows. */
   hasMoreTasks: boolean;
   tasksState: 'loading' | 'waitingForNetwork' | 'error' | 'ready';
   isRefreshing: boolean;
+  openDateSheet: () => void;
+  closeDateSheet: () => void;
+  selectDay: (day: HomeTaskDayOffset) => void;
   refresh: () => void;
   retryTasks: () => void;
   openTask: (taskId: string) => void;
@@ -82,16 +102,24 @@ export function useHomeViewModel(): HomeViewModel {
   const uploadStatuses = useTaskUploadStatuses();
   const isOnline = useIsOnline();
   const today = useToday();
+  const [selectedDay, setSelectedDay] = useState<HomeTaskDayOffset>('0');
+  const [isDateSheetOpen, setIsDateSheetOpen] = useState(false);
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
 
   const month = periodFor('thisMonth', today);
   const summary =
     salary.data && hasTasks ? summarizePeriod(salary.data.approved, tasks, month) : null;
 
-  const todays = sortTasksForList(
-    tasks.filter((task) => isOnTodaysList(task, today)),
+  const selectedDate = homeTaskDateFor(selectedDay, today);
+  const filteredTasks = sortTasksForList(
+    tasks.filter((task) => isOnHomeTaskList(task, selectedDate, today)),
     today,
   );
+  const dateOptions = HOME_TASK_DAY_OFFSETS.map((offset) => {
+    const date = homeTaskDateFor(offset, today);
+    const count = tasks.filter((task) => isOnHomeTaskList(task, date, today)).length;
+    return homeTaskDateOption(offset, today, count);
+  });
 
   let tasksState: HomeViewModel['tasksState'] = 'ready';
   if (!hasTasks) {
@@ -137,7 +165,7 @@ export function useHomeViewModel(): HomeViewModel {
         }
       : { items: NOT_LOADED, accepted: NOT_LOADED, estimatedEarnings: NOT_LOADED },
     earningsUnavailable: balance.isError && !balance.hasData,
-    todaysTasks: todays.slice(0, TODAYS_TASKS_LIMIT).map((task) => {
+    tasks: filteredTasks.slice(0, TODAYS_TASKS_LIMIT).map((task) => {
       const uploadStatus = uploadStatuses.get(task.id);
       return {
         task,
@@ -146,9 +174,25 @@ export function useHomeViewModel(): HomeViewModel {
         uploadBadge: uploadStatus ? uploadBadgeFor(uploadStatus) : null,
       };
     }),
-    hasMoreTasks: todays.length > TODAYS_TASKS_LIMIT,
+    tasksHeading: homeTasksHeading(selectedDay, today),
+    tasksEmpty: homeTasksEmptyMessage(selectedDay, today),
+    selectedDay,
+    dateSelectorLabel: homeTaskDateLabel(selectedDay, today),
+    dateOptions,
+    isDateSheetOpen,
+    hasMoreTasks: filteredTasks.length > TODAYS_TASKS_LIMIT,
     tasksState,
     isRefreshing: isPullRefreshing,
+    openDateSheet: () => {
+      setIsDateSheetOpen(true);
+    },
+    closeDateSheet: () => {
+      setIsDateSheetOpen(false);
+    },
+    selectDay: (day) => {
+      setSelectedDay(day);
+      setIsDateSheetOpen(false);
+    },
     refresh: () => {
       setIsPullRefreshing(true);
       void Promise.allSettled([refetchTasks(), balance.refetch(), profile.refetch()]).finally(

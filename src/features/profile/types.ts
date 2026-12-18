@@ -25,7 +25,7 @@ export interface Profile {
  */
 export interface UpdateProfileInput {
   name?: string;
-  age?: number;
+  age?: number | null;
   gender?: string;
   email?: string;
   nic?: string;

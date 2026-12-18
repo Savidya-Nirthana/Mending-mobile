@@ -26,7 +26,7 @@ export type ProfileDto = z.infer<typeof profileDtoSchema>;
 /** Body of PATCH /api/v1/employee/profile and /supervisor/profile (mobile number excluded). */
 export interface UpdateProfileRequestDto {
   name?: string;
-  age?: number;
+  age?: number | null;
   gender?: string;
   email?: string;
   nic?: string;
@@ -68,6 +68,7 @@ export interface ChangePasswordRequestDto {
 export const changePasswordResponseSchema = z
   .object({
     accessToken: z.string().min(1).optional(),
+    refreshToken: z.string().min(1).optional(),
     tokenType: z.string().optional(),
     expiresIn: z.string().optional(),
     mustChangePassword: z.boolean().optional(),

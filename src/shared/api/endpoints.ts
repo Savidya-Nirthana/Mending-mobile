@@ -18,6 +18,10 @@ export const endpoints = {
     firstTimePassword: `${API}/auth/first-time-password`,
     /** Signed-in password change; asks for the current password. */
     changePassword: `${API}/auth/change-password`,
+    /** Exchanges a refresh token for a rotated access + refresh token pair. */
+    refresh: `${API}/auth/refresh`,
+    /** Revokes the active session on the server. */
+    logout: `${API}/auth/logout`,
   },
   profile: {
     employee: `${API}/employee/profile`,

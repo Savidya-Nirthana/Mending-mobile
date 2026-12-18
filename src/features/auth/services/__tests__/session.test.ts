@@ -1,4 +1,9 @@
-import { writeAccessToken } from '@/shared/lib/secureStorage';
+import {
+  deleteAccessToken,
+  deleteRefreshToken,
+  writeAccessToken,
+  writeRefreshToken,
+} from '@/shared/lib/secureStorage';
 import { encodeBase64Url } from '@/shared/utils/base64';
 
 import { authRepository } from '../../data/authRepository';
@@ -7,17 +12,26 @@ import {
   adoptAccessToken,
   cancelPendingPasswordChange,
   completeFirstPassword,
+  endSession,
   hasPendingPasswordChange,
   signIn,
 } from '../session';
 
 jest.mock('../../data/authRepository', () => ({
-  authRepository: { login: jest.fn(), setFirstPassword: jest.fn() },
+  authRepository: {
+    login: jest.fn(),
+    setFirstPassword: jest.fn(),
+    refresh: jest.fn(),
+    logout: jest.fn(() => Promise.resolve()),
+  },
 }));
 jest.mock('@/shared/lib/secureStorage', () => ({
   readAccessToken: jest.fn(),
   writeAccessToken: jest.fn(() => Promise.resolve()),
   deleteAccessToken: jest.fn(() => Promise.resolve()),
+  readRefreshToken: jest.fn(() => Promise.resolve(null)),
+  writeRefreshToken: jest.fn(() => Promise.resolve()),
+  deleteRefreshToken: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('@/shared/lib/queryClient', () => ({
   clearQueryCache: jest.fn(() => Promise.resolve()),
@@ -65,7 +79,7 @@ describe('signing in with a temporary password', () => {
 
   it('starts the session with the token the new password brings', async () => {
     login.mockResolvedValue({ accessToken: makeToken(), mustChangePassword: true });
-    setFirstPassword.mockResolvedValue(makeToken());
+    setFirstPassword.mockResolvedValue({ accessToken: makeToken(), refreshToken: 'ref-1' });
     await signIn(CREDENTIALS);
 
     const user = await completeFirstPassword('Ruwan@2026');
@@ -73,6 +87,7 @@ describe('signing in with a temporary password', () => {
     expect(setFirstPassword).toHaveBeenCalledWith(CREDENTIALS, 'Ruwan@2026');
     expect(user).toMatchObject({ id: 'user-uuid', employeeId: 'user00007' });
     expect(writeAccessToken).toHaveBeenCalled();
+    expect(writeRefreshToken).toHaveBeenCalledWith('ref-1');
     expect(useSessionStore.getState().status).toBe('signedIn');
     expect(hasPendingPasswordChange()).toBe(false);
   });
@@ -127,5 +142,28 @@ describe('adoptAccessToken (the token change-password returns)', () => {
     jest.mocked(writeAccessToken).mockClear();
     await expect(adoptAccessToken(makeToken('someone-else'))).resolves.toBe(false);
     expect(writeAccessToken).not.toHaveBeenCalled();
+  });
+});
+
+describe('endSession', () => {
+  afterEach(() => {
+    jest.clearAllMocks();
+    useSessionStore.setState({ user: null, status: 'signedOut' });
+  });
+
+  it('revokes session on server and deletes both tokens on explicit signOut', async () => {
+    login.mockResolvedValue({
+      accessToken: makeToken(),
+      refreshToken: 'refresh-abc',
+      mustChangePassword: false,
+    });
+    await signIn({ phone: '771234567', password: 'secret1' });
+
+    await endSession('signedOut');
+
+    expect(authRepository.logout).toHaveBeenCalledWith('refresh-abc');
+    expect(deleteAccessToken).toHaveBeenCalled();
+    expect(deleteRefreshToken).toHaveBeenCalled();
+    expect(useSessionStore.getState().status).toBe('signedOut');
   });
 });

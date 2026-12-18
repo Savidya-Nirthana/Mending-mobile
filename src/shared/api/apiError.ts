@@ -155,8 +155,12 @@ function userMessageFor(
   server: ServerErrorMessages,
   hasFieldErrors: boolean,
   useServerMessage: boolean,
+  status?: number,
 ): string {
   const first = server.messages[0];
+  if (status === 429 && first !== undefined) {
+    return asSentence(first);
+  }
   if (type === 'validation') {
     if (hasFieldErrors) return FIELD_ERRORS_MESSAGE;
     if (first !== undefined && (!server.isConstraintList || useServerMessage))
@@ -203,6 +207,7 @@ export function apiErrorFromResponse(
       server,
       Object.keys(fieldErrors).length > 0,
       request.useServerMessage === true,
+      status,
     ),
   });
 }

@@ -83,13 +83,11 @@ export function useEditProfileViewModel(): EditProfileViewModel {
       if (!user) throw new Error('Not signed in');
       const payload: UpdateProfileInput = {
         name: values.name.trim(),
+        age: values.age.trim() ? Number(values.age.trim()) : null,
         gender: values.gender.trim(),
         email: values.email.trim(),
         nic: values.nic.trim(),
       };
-      if (values.age.trim()) {
-        payload.age = Number(values.age.trim());
-      }
       return profileRepository.updateProfile(user.role, payload);
     },
     networkMode: 'always',

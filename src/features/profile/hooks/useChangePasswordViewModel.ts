@@ -55,9 +55,9 @@ export function useChangePasswordViewModel(): ChangePasswordViewModel {
       profileRepository.changePassword(values.currentPassword, values.newPassword),
     // Fail fast with the offline message: a password change is not queued for later.
     networkMode: 'always',
-    onSuccess: (token) => {
-      // The renewed token restarts the 7-day session; the old one keeps working if this fails.
-      if (token) void adoptAccessToken(token);
+    onSuccess: (tokens) => {
+      // The renewed tokens keep the session alive; the old ones keep working if this fails.
+      if (tokens) void adoptAccessToken(tokens.accessToken, tokens.refreshToken);
       logger.breadcrumb('password_changed');
       Toast.show({ type: 'success', text1: 'Password changed.' });
       goBack();

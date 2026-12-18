@@ -271,4 +271,18 @@ export const mockAuthApi: AuthApi = {
     initializedAccounts.add(account.id);
     return loginResponse(account);
   },
+
+  async refresh(): Promise<MobileLoginResponseDto> {
+    await mockDelay();
+    const account = MOCK_ACCOUNTS[0];
+    if (!account) {
+      throw mockApiError(401, 'Invalid refresh token', LOGIN_REQUEST, LOGIN_ERROR_OPTIONS);
+    }
+    return loginResponse(account);
+  },
+
+  async logout(): Promise<{ message: string }> {
+    await mockDelay();
+    return { message: 'Logged out successfully' };
+  },
 };

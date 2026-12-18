@@ -1,7 +1,14 @@
 import { authApi } from '../../api';
 import { authRepository } from '../authRepository';
 
-jest.mock('../../api', () => ({ authApi: { login: jest.fn(), setFirstPassword: jest.fn() } }));
+jest.mock('../../api', () => ({
+  authApi: {
+    login: jest.fn(),
+    setFirstPassword: jest.fn(),
+    refresh: jest.fn(),
+    logout: jest.fn(),
+  },
+}));
 jest.mock('@/shared/lib/logger', () => ({
   logger: {
     debug: jest.fn(),
@@ -14,6 +21,8 @@ jest.mock('@/shared/lib/logger', () => ({
 
 const login = jest.mocked(authApi.login);
 const setFirstPassword = jest.mocked(authApi.setFirstPassword);
+const refresh = jest.mocked(authApi.refresh);
+const logout = jest.mocked(authApi.logout);
 
 describe('authRepository.login', () => {
   afterEach(() => {
@@ -97,7 +106,7 @@ describe('authRepository.setFirstPassword', () => {
 
     await expect(
       authRepository.setFirstPassword({ phone: '71 234 5674', password: 'temp123' }, 'Ruwan@2026'),
-    ).resolves.toBe('new.token.value');
+    ).resolves.toEqual({ accessToken: 'new.token.value' });
     expect(setFirstPassword).toHaveBeenCalledWith({
       phoneOrUserId: '+94712345674',
       temporaryPassword: 'temp123',
@@ -114,5 +123,31 @@ describe('authRepository.setFirstPassword', () => {
     await expect(
       authRepository.setFirstPassword({ phone: 'user00001', password: 'temp123' }, 'Jane@2026'),
     ).rejects.toMatchObject({ type: 'forbidden' });
+  });
+});
+
+describe('authRepository.refresh and logout', () => {
+  afterEach(() => {
+    refresh.mockReset();
+    logout.mockReset();
+  });
+
+  it('refreshes tokens via authApi.refresh', async () => {
+    refresh.mockResolvedValue({
+      accessToken: 'new.access.token',
+      refreshToken: 'new-refresh-token',
+    });
+
+    await expect(authRepository.refresh('old-refresh-token')).resolves.toEqual({
+      accessToken: 'new.access.token',
+      refreshToken: 'new-refresh-token',
+    });
+    expect(refresh).toHaveBeenCalledWith('old-refresh-token');
+  });
+
+  it('delegates logout to authApi.logout', async () => {
+    logout.mockResolvedValue({ message: 'Logged out successfully' });
+    await authRepository.logout('refresh-123');
+    expect(logout).toHaveBeenCalledWith('refresh-123');
   });
 });

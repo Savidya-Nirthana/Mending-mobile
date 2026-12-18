@@ -9,6 +9,7 @@ import type { LoginCredentials } from '../types';
 
 import {
   mobileLoginResponseSchema,
+  refreshTokenResponseSchema,
   type FirstTimePasswordRequestDto,
   type MobileLoginRequestDto,
   type MobileLoginResponseDto,
@@ -17,8 +18,14 @@ import {
 /** What a successful login returns. */
 export interface LoginResult {
   accessToken: string;
+  refreshToken?: string;
   /** The account still has its admin-issued temporary password. */
   mustChangePassword: boolean;
+}
+
+export interface TokenPair {
+  accessToken: string;
+  refreshToken?: string;
 }
 
 /**
@@ -48,15 +55,16 @@ export const authRepository = {
     assertEmployee(response, url);
     return {
       accessToken: response.accessToken,
+      ...(response.refreshToken ? { refreshToken: response.refreshToken } : {}),
       mustChangePassword: response.mustChangePassword ?? response.user.mustChangePassword ?? false,
     };
   },
 
   /**
-   * Replaces the temporary password with the user's own and resolves to a fresh access token
+   * Replaces the temporary password with the user's own and resolves to fresh tokens
    * (POST /auth/first-time-password). `credentials` are the ones that just signed in.
    */
-  async setFirstPassword(credentials: LoginCredentials, newPassword: string): Promise<string> {
+  async setFirstPassword(credentials: LoginCredentials, newPassword: string): Promise<TokenPair> {
     const url = endpoints.auth.firstTimePassword;
     const request: FirstTimePasswordRequestDto = {
       phoneOrUserId: toLoginIdentifier(credentials.phone),
@@ -69,6 +77,28 @@ export const authRepository = {
       url,
     );
     assertEmployee(response, url);
-    return response.accessToken;
+    return {
+      accessToken: response.accessToken,
+      ...(response.refreshToken ? { refreshToken: response.refreshToken } : {}),
+    };
+  },
+
+  /** Exchanges a refresh token for a rotated token pair (POST /auth/refresh). */
+  async refresh(refreshToken: string): Promise<TokenPair> {
+    const url = endpoints.auth.refresh;
+    const response = parseResponse(
+      refreshTokenResponseSchema,
+      await authApi.refresh(refreshToken),
+      url,
+    );
+    return {
+      accessToken: response.accessToken,
+      ...(response.refreshToken ? { refreshToken: response.refreshToken } : {}),
+    };
+  },
+
+  /** Best-effort server-side session revocation (POST /auth/logout). */
+  async logout(refreshToken?: string | null): Promise<void> {
+    await authApi.logout(refreshToken);
   },
 };

@@ -15,6 +15,10 @@ export interface AuthApi {
   login(request: MobileLoginRequestDto): Promise<unknown>;
   /** POST /api/v1/auth/first-time-password: swaps the admin's temporary password for the user's own. */
   setFirstPassword(request: FirstTimePasswordRequestDto): Promise<unknown>;
+  /** POST /api/v1/auth/refresh: rotates the refresh token for a fresh token pair. */
+  refresh(refreshToken: string): Promise<unknown>;
+  /** POST /api/v1/auth/logout: revokes the current session on the server. */
+  logout(refreshToken?: string | null): Promise<unknown>;
 }
 
 export const httpAuthApi: AuthApi = {
@@ -33,4 +37,14 @@ export const httpAuthApi: AuthApi = {
       fieldErrorMap: firstTimePasswordFieldErrorMap,
       credentialErrorMap: firstTimePasswordCredentialErrorMap,
     }),
+  refresh: (refreshToken) =>
+    httpClient.post(
+      endpoints.auth.refresh,
+      { refreshToken },
+      {
+        skipAuth: true,
+      },
+    ),
+  logout: (refreshToken) =>
+    httpClient.post(endpoints.auth.logout, refreshToken ? { refreshToken } : {}),
 };

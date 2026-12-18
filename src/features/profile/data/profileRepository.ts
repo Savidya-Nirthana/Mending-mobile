@@ -62,13 +62,20 @@ export const profileRepository = {
    * §4.2). Resolves to the fresh access token the backend returns, or null when it sends none.
    * Rejects with ApiError; a wrong current password lands on `currentPassword`.
    */
-  async changePassword(currentPassword: string, newPassword: string): Promise<string | null> {
+  async changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ accessToken: string; refreshToken?: string } | null> {
     const payload = await profileApi.changePassword({ currentPassword, newPassword });
     const response = parseResponse(
       changePasswordResponseSchema,
       payload,
       endpoints.auth.changePassword,
     );
-    return response?.accessToken ?? null;
+    if (!response?.accessToken) return null;
+    return {
+      accessToken: response.accessToken,
+      ...(response.refreshToken ? { refreshToken: response.refreshToken } : {}),
+    };
   },
 };

@@ -2,7 +2,14 @@ import { ApiError } from '@/shared/api/apiError';
 import { configureHttpAuth } from '@/shared/api/httpClient';
 import { logger } from '@/shared/lib/logger';
 import { clearQueryCache } from '@/shared/lib/queryClient';
-import { deleteAccessToken, readAccessToken, writeAccessToken } from '@/shared/lib/secureStorage';
+import {
+  deleteAccessToken,
+  deleteRefreshToken,
+  readAccessToken,
+  readRefreshToken,
+  writeAccessToken,
+  writeRefreshToken,
+} from '@/shared/lib/secureStorage';
 import { setSentryUser } from '@/shared/lib/sentry';
 
 import { decodeAccessToken, toSessionUser } from '../data/accessToken';
@@ -11,10 +18,11 @@ import { useSessionStore } from '../store/sessionStore';
 import type { LoginCredentials, SessionUser, SignOutReason } from '../types';
 
 /**
- * In-memory copy of the access token, so requests never wait on the keychain. The keychain copy is
- * the only persisted one.
+ * In-memory copy of the access and refresh tokens, so requests never wait on the keychain.
+ * The keychain copy is the only persisted one.
  */
 let accessToken: string | null = null;
+let refreshToken: string | null = null;
 let initialization: Promise<void> | null = null;
 
 /**
@@ -42,11 +50,15 @@ function markSignedIn(user: SessionUser): void {
  */
 async function restoreSession(): Promise<void> {
   let token: string | null;
+  let savedRefreshToken: string | null = null;
   try {
-    token = await readAccessToken();
+    [token, savedRefreshToken] = await Promise.all([
+      readAccessToken(),
+      readRefreshToken().catch(() => null),
+    ]);
   } catch (error) {
     logger.warn('Could not read the saved session', { error });
-    await deleteAccessToken().catch(() => undefined);
+    await Promise.allSettled([deleteAccessToken(), deleteRefreshToken()]);
     useSessionStore.getState().setSignedOut('invalid');
     return;
   }
@@ -54,32 +66,51 @@ async function restoreSession(): Promise<void> {
   const claims = token ? decodeAccessToken(token) : null;
   if (token && claims) {
     accessToken = token;
+    refreshToken = savedRefreshToken;
     markSignedIn(toSessionUser(claims));
     return;
   }
   if (token) {
     // Saved but unreadable: discard it rather than send a broken token.
-    await deleteAccessToken().catch(() => undefined);
+    await Promise.allSettled([deleteAccessToken(), deleteRefreshToken()]);
   }
   useSessionStore.getState().setSignedOut(token ? 'invalid' : null);
 }
 
 /**
- * Ends the session: forgets the token and all cached server data, which sends the user to sign-in.
+ * Ends the session: revokes the session on the backend (when signing out explicitly), forgets
+ * tokens and all cached server data, which sends the user to sign-in.
  * The upload queue is not touched, so queued submissions upload after the same user signs in again.
- * An explicit sign-out with pending uploads is confirmed and cleared by the Profile screen first.
  */
 export async function endSession(reason: SignOutReason): Promise<void> {
-  const hadSession = accessToken !== null || useSessionStore.getState().status === 'signedIn';
-  // First and synchronous: requests still in flight now see that the session is gone.
-  accessToken = null;
+  const currentAccessToken = accessToken;
+  const currentRefreshToken = refreshToken;
+  const hadSession =
+    currentAccessToken !== null ||
+    currentRefreshToken !== null ||
+    useSessionStore.getState().status === 'signedIn';
   if (!hadSession) return;
 
+  if (reason === 'signedOut' && currentAccessToken) {
+    // Temporarily keep in-memory accessToken during best-effort logout call if needed,
+    // or clear immediately after so no other requests use it.
+    await authRepository.logout(currentRefreshToken).catch((error) => {
+      logger.warn('Server logout failed', { error });
+    });
+  }
+
+  // Clear in-memory tokens before clearing store/cache
+  accessToken = null;
+  refreshToken = null;
   useSessionStore.getState().setSignedOut(reason);
   setSentryUser(null);
   logger.breadcrumb(reason === 'expired' ? 'session_expired' : 'logout');
 
-  const results = await Promise.allSettled([deleteAccessToken(), clearQueryCache()]);
+  const results = await Promise.allSettled([
+    deleteAccessToken(),
+    deleteRefreshToken(),
+    clearQueryCache(),
+  ]);
   for (const result of results) {
     if (result.status === 'rejected') {
       logger.warn('Sign-out cleanup failed', { error: result.reason });
@@ -88,26 +119,31 @@ export async function endSession(reason: SignOutReason): Promise<void> {
 }
 
 /**
- * Replaces the session's token with a fresh one for the same user, e.g. the one change-password
- * returns. A token for someone else, or one that cannot be read, is ignored. Resolves to whether
- * it was taken.
+ * Replaces the session's token(s) with fresh ones for the same user, e.g. the ones change-password
+ * or refresh returns. A token for someone else, or one that cannot be read, is ignored.
  */
-export async function adoptAccessToken(token: string): Promise<boolean> {
+export async function adoptAccessToken(token: string, nextRefreshToken?: string): Promise<boolean> {
   const claims = decodeAccessToken(token);
   const user = useSessionStore.getState().user;
   if (!claims || !user || claims.sub !== user.id || accessToken === null) return false;
   try {
     await writeAccessToken(token);
+    if (nextRefreshToken) {
+      await writeRefreshToken(nextRefreshToken);
+    }
   } catch (error) {
     logger.warn('Could not save the renewed session', { error });
     return false;
   }
   accessToken = token;
+  if (nextRefreshToken) {
+    refreshToken = nextRefreshToken;
+  }
   return true;
 }
 
-/** Starts a session with a token from the login endpoint. */
-async function startSession(token: string): Promise<SessionUser> {
+/** Starts a session with tokens from login or first-time-password. */
+async function startSession(token: string, nextRefreshToken?: string): Promise<SessionUser> {
   const claims = decodeAccessToken(token);
   if (!claims) {
     throw new ApiError({
@@ -117,7 +153,13 @@ async function startSession(token: string): Promise<SessionUser> {
     });
   }
   await writeAccessToken(token);
+  if (nextRefreshToken) {
+    await writeRefreshToken(nextRefreshToken);
+  } else {
+    await deleteRefreshToken().catch(() => undefined);
+  }
   accessToken = token;
+  refreshToken = nextRefreshToken ?? null;
   const user = toSessionUser(claims);
   markSignedIn(user);
   logger.breadcrumb('login', { role: user.role });
@@ -137,7 +179,10 @@ export async function signIn(credentials: LoginCredentials): Promise<SignInResul
     logger.breadcrumb('password_change_required');
     return { status: 'mustChangePassword' };
   }
-  return { status: 'signedIn', user: await startSession(result.accessToken) };
+  return {
+    status: 'signedIn',
+    user: await startSession(result.accessToken, result.refreshToken),
+  };
 }
 
 /** A sign-in is waiting for its new password (the set-password screen can continue it). */
@@ -152,7 +197,7 @@ export function cancelPendingPasswordChange(): void {
 
 /**
  * Sets the user's own password for the sign-in waiting on it, then starts the session with the
- * token the backend returns. Rejects with ApiError; the waiting sign-in stays for another try.
+ * tokens the backend returns. Rejects with ApiError; the waiting sign-in stays for another try.
  */
 export async function completeFirstPassword(newPassword: string): Promise<SessionUser> {
   const credentials = pendingPasswordChange;
@@ -163,10 +208,10 @@ export async function completeFirstPassword(newPassword: string): Promise<Sessio
       retryable: false,
     });
   }
-  const token = await authRepository.setFirstPassword(credentials, newPassword);
+  const tokens = await authRepository.setFirstPassword(credentials, newPassword);
   pendingPasswordChange = null;
   logger.breadcrumb('password_initialized');
-  return startSession(token);
+  return startSession(tokens.accessToken, tokens.refreshToken);
 }
 
 /** Connects the HTTP client to the session and restores the last one. Runs once; later calls share the result. */
@@ -174,8 +219,17 @@ export function initializeSession(): Promise<void> {
   initialization ??= (async () => {
     configureHttpAuth({
       getAccessToken: () => accessToken,
-      // The backend has no refresh endpoint yet (API_CONTRACT Gap 1), so a rejected token ends the session.
-      refreshAccessToken: () => Promise.resolve(null),
+      refreshAccessToken: async () => {
+        if (!refreshToken) return null;
+        try {
+          const tokens = await authRepository.refresh(refreshToken);
+          const adopted = await adoptAccessToken(tokens.accessToken, tokens.refreshToken);
+          return adopted ? tokens.accessToken : null;
+        } catch (error) {
+          logger.warn('Refresh token failed', { error });
+          return null;
+        }
+      },
       onSessionExpired: () => {
         void endSession('expired');
       },

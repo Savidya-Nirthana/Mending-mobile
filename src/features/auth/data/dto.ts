@@ -42,18 +42,27 @@ const loginUserSchema = z.object({
  */
 export const mobileLoginResponseSchema = z.object({
   accessToken: z.string().min(1),
+  refreshToken: z.string().min(1).optional(),
   /** Always "Bearer". */
   tokenType: z.string().optional(),
-  /** The JWT lifetime, e.g. "7d". */
+  /** The JWT lifetime, e.g. "15m". */
   expiresIn: z.string().optional(),
   /**
    * The account still has the temporary password an admin set (new accounts and admin resets). The
-   * app then asks for a new one (POST /auth/first-time-password) before it opens. The backend does
-   * not enforce this on other endpoints (API_CONTRACT Gap 29).
+   * app then asks for a new one (POST /auth/first-time-password) before it opens.
    */
   mustChangePassword: z.boolean().optional(),
   user: loginUserSchema,
 });
+
+export const refreshTokenResponseSchema = z.object({
+  accessToken: z.string().min(1),
+  refreshToken: z.string().min(1).optional(),
+  tokenType: z.string().optional(),
+  expiresIn: z.string().optional(),
+});
+
+export type RefreshTokenResponseDto = z.infer<typeof refreshTokenResponseSchema>;
 
 export type LoginUserDto = z.infer<typeof loginUserSchema>;
 export type MobileLoginResponseDto = z.infer<typeof mobileLoginResponseSchema>;
